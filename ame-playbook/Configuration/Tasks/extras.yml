@@ -40,3 +40,24 @@ actions:
       timeout: 900
       weight: 30
       option: buda-aicooling
+  - !powerShell:
+      command: '& C:\BudaOS\modules\11-OfflinePack-Installer.ps1 -Mode Monitor'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-monitor
+  - !powerShell:
+      command: '& C:\BudaOS\modules\11-OfflinePack-Installer.ps1 -Mode Apps'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-apps
+  - !powerShell:
+      command: '& C:\BudaOS\modules\11-OfflinePack-Installer.ps1 -Mode Terminal'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-terminal

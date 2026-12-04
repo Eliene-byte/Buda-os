@@ -51,6 +51,19 @@ def main() -> int:
             print(f"Arquivo obrigatorio ausente: {req}", file=sys.stderr)
             return 1
 
+    # Manifesto de integridade do pacote offline (quando a esteira o baixou)
+    pack = SRC / "Executables" / "BudaOS" / "Tools" / "OfflinePack"
+    if pack.exists():
+        lines = []
+        for item in sorted(pack.iterdir()):
+            if item.is_file() and item.name != "OFFLINE-MANIFEST.txt":
+                lines.append(f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.name} ({item.stat().st_size} bytes)")
+        (pack / "OFFLINE-MANIFEST.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        total_mb = sum(i.stat().st_size for i in pack.iterdir() if i.is_file()) / 1048576
+        print(f"[OfflinePack] {total_mb:.1f} MB de ferramentas embutidas")
+    else:
+        print("[OfflinePack] ausente — gerando .apbx leve (sem as ferramentas offline)")
+
     files = collect()
     if OUT.exists():
         OUT.unlink()

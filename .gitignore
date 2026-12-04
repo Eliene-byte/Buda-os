@@ -25,3 +25,6 @@ output/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Pacote offline de ~170 MB (baixado pela esteira, nunca commitado)
+ame-playbook/Executables/BudaOS/Tools/

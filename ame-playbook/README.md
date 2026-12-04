@@ -72,6 +72,18 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Pacote Completo de ~170 MB (v3.2)
+
+A Release `v3.2-ame-170mb` traz o `.apbx` completo com as ferramentas gamer
+**embutidas para uso offline** (baixadas das Releases oficiais no GitHub pela
+esteira `.github/workflows/build-ame-playbook.yml`, com manifesto SHA-256
+`OFFLINE-MANIFEST.txt` dentro do pacote): CapFrameX (benchmark de FPS),
+LibreHardwareMonitor (sensores da IA termica), NVIDIA Profile Inspector,
+7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal,
+NanaZip e TranslucentTB. No AME, a pagina **Pacote Offline Completo** deixa
+voce escolher o que instalar (monitoramento vem marcado por padrao).
+Os binarios **nao** ficam no Git — a esteira os baixa a cada build.
+
 ## Regenerar o .apbx apos editar os scripts
 
 ```bash

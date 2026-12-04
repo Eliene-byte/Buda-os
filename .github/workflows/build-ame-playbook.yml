@@ -1,0 +1,91 @@
+name: Build BudaOS AME Playbook 170MB
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-ame-playbook.yml'
+      - 'ame-playbook/**'
+      - 'tools/build_ame_playbook.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apbx-170mb:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout BudaOS Repository
+        uses: actions/checkout@v4
+
+      - name: Download Pinned Offline Tools (GitHub Releases)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $pack = "ame-playbook\Executables\BudaOS\Tools\OfflinePack"
+          New-Item -ItemType Directory -Path $pack -Force | Out-Null
+          $dl = Join-Path $env:RUNNER_TEMP "buda-tools"
+          New-Item -ItemType Directory -Path $dl -Force | Out-Null
+
+          function Get-Tool($repo, $tag, $pattern, $newName) {
+            Write-Host "Baixando $repo $tag $pattern..."
+            if ($tag) { gh release download $tag --repo $repo --pattern $pattern --dir $dl }
+            else { gh release download --repo $repo --pattern $pattern --dir $dl }
+            $file = Get-ChildItem -Path $dl -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $file) { throw "Falha ao baixar $pattern de $repo" }
+            Copy-Item $file.FullName (Join-Path $pack $newName) -Force
+            Remove-Item $file.FullName -Force
+          }
+
+          Get-Tool "CXWorld/CapFrameX" "v1.9.2" "release_1.9.2_portable.zip" "CapFrameX-Portable.zip"
+          Get-Tool "LibreHardwareMonitor/LibreHardwareMonitor" "v0.9.6" "LibreHardwareMonitor.zip" "LibreHardwareMonitor.zip"
+          Get-Tool "Orbmu2k/nvidiaProfileInspector" "v3.0.2.1" "nvidiaProfileInspector.zip" "NvidiaProfileInspector.zip"
+          Get-Tool "ip7z/7zip" "" "7z*-x64.exe" "7zip-x64.exe"
+          Get-Tool "Klocman/Bulk-Crap-Uninstaller" "v6.3" "BCUninstaller_*_setup.exe" "BCUninstaller-Setup.exe"
+          Get-Tool "HandBrake/HandBrake" "1.11.2" "HandBrake-*-x86_64-Win_GUI.zip" "HandBrake-Windows.zip"
+          Get-Tool "Rainmeter/Rainmeter" "v4.5.28.3936" "Rainmeter-*.exe" "Rainmeter-Setup.exe"
+          Get-Tool "notepad-plus-plus/notepad-plus-plus" "v8.9.9.1" "npp.*.Installer.x64.exe" "NotepadPlusPlus-Setup.exe"
+          Get-Tool "microsoft/terminal" "v1.25.3131.0" "Microsoft.WindowsTerminal_*.msixbundle" "WindowsTerminal.msixbundle"
+          Get-Tool "M2Team/NanaZip" "7.0.1882.0" "NanaZip_*.msixbundle" "NanaZip.msixbundle"
+          Get-Tool "TranslucentTB/TranslucentTB" "2026.4" "bundle.msixbundle" "TranslucentTB.msixbundle"
+
+          $totalMB = [math]::Round(((Get-ChildItem $pack -File | Measure-Object Length -Sum).Sum / 1MB), 1)
+          Write-Host "Pacote offline baixado: $totalMB MB"
+          Get-ChildItem $pack -File | ForEach-Object { Write-Host " - $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" }
+          "PACK_MB=$totalMB" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build .apbx (7z AES, senha malte)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet py7zr
+          python tools/build_ame_playbook.py
+          $apbx = Get-Item "ame-playbook\BudaOS-10-Nirvana-AME.apbx"
+          $mb = [math]::Round($apbx.Length / 1MB, 1)
+          Write-Host "APBX final: $mb MB"
+          "APBX_PATH=$($apbx.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "APBX_MB=$mb" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "APBX_SHA=$((Get-FileHash $apbx.FullName -Algorithm SHA256).Hash)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload .apbx as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BudaOS-10-Nirvana-AME-Playbook-170MB
+          path: ${{ env.APBX_PATH }}
+          compression-level: 0
+
+      - name: Publish .apbx to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "v3.2-ame-170mb"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Playbook COMPLETO do BudaOS para AME Wizard (Windows 10 22H2/LTSC x64), agora com pacote offline de ferramentas gamer embutido.`n`n- Tamanho do .apbx: $env:APBX_MB MB (pacote de ferramentas: $env:PACK_MB MB)`n- SHA-256: $env:APBX_SHA`n- Inclui: CapFrameX, LibreHardwareMonitor, NVIDIA Profile Inspector, 7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal, NanaZip e TranslucentTB (selecionaveis no AME).`n- Motor UltraGamer 5000+, BudaAI Cooling para notebooks, timer de 0.500 ms e Fortaleza BudaShield Zero-Trust.`n`nBaixe o arquivo .apbx abaixo e arraste para o AME Wizard."
+          $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
+          $notes | Set-Content -Path $notesFile -Encoding UTF8
+          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana — Playbook AME Completo ~170MB (v3.2)" --notes-file $notesFile
