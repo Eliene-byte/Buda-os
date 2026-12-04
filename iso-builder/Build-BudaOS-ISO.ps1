@@ -104,16 +104,25 @@ if ($ImageIndex -le 0) {
 }
 Write-Host "      -> Selecionado Índice $ImageIndex : $(($allImages | Where-Object ImageIndex -eq $ImageIndex).ImageName)" -ForegroundColor Green
 
-$singleWim = Join-Path $WorkDir "install_single.wim"
-Write-Host "[3/9] Exportando índice $ImageIndex para imagem WIM limpa..." -ForegroundColor Yellow
-Export-WindowsImage -SourceImagePath $srcImg -SourceIndex $ImageIndex -DestinationImagePath $singleWim -CompressionType max
-if (Test-Path $esdPath) { Remove-Item -Path $esdPath -Force }
-if (Test-Path $wimPath) { Remove-Item -Path $wimPath -Force }
-Move-Item -Path $singleWim -Destination $wimPath -Force
+# Libera ~5 GB no runner apagando a ISO fonte ja extraida (otimizacao critica de disco em CI)
+Remove-Item -Path $resolvedIso -Force -ErrorAction SilentlyContinue
 
-# 3. Montar install.wim via DISM
-Write-Host "[4/9] Montando install.wim em $MountDir..." -ForegroundColor Yellow
-Mount-WindowsImage -ImagePath $wimPath -Index 1 -Path $MountDir
+$mountIndex = $ImageIndex
+if (Test-Path $esdPath) {
+    # ESD nao e montavel diretamente: exporta somente o indice escolhido para WIM
+    $singleWim = Join-Path $WorkDir "install_single.wim"
+    Write-Host "[3/9] Convertendo indice $ImageIndex de ESD para WIM limpo..." -ForegroundColor Yellow
+    Export-WindowsImage -SourceImagePath $srcImg -SourceIndex $ImageIndex -DestinationImagePath $singleWim -CompressionType max
+    Remove-Item -Path $esdPath -Force
+    Move-Item -Path $singleWim -Destination $wimPath -Force
+    $mountIndex = 1
+} else {
+    Write-Host "[3/9] WIM detectado: montando indice $ImageIndex diretamente (sem copia duplicada, economia de ~5 GB)..." -ForegroundColor Yellow
+}
+
+# 3. Montar install.wim/esd via DISM
+Write-Host "[4/9] Montando imagem (indice $mountIndex) em $MountDir..." -ForegroundColor Yellow
+Mount-WindowsImage -ImagePath $wimPath -Index $mountIndex -Path $MountDir
 
 try {
     # 4. Aplicar Módulos Offline BudaOS + 5 Wallpapers Oficiais
@@ -161,11 +170,12 @@ try {
 # 6. Otimizar tamanho do WIM (Re-exporta para eliminar espaço morto deixado pelos pacotes removidos!)
 Write-Host "[8/9] Re-empacotando imagem final otimizada..." -ForegroundColor Yellow
 if ($CompressToESD) {
-    DISM.exe /Export-Image /SourceImageFile:"$wimPath" /SourceIndex:1 /DestinationImageFile:"$esdPath" /Compress:recovery
+    DISM.exe /Export-Image /SourceImageFile:"$wimPath" /SourceIndex:$mountIndex /DestinationImageFile:"$esdPath" /Compress:recovery
     if (Test-Path $esdPath) { Remove-Item -Path $wimPath -Force }
 } else {
+    # Exporta somente o indice customizado (descarta as demais edicoes e o espaco morto)
     $cleanWim = Join-Path $WorkDir "install_clean.wim"
-    Export-WindowsImage -SourceImagePath $wimPath -SourceIndex 1 -DestinationImagePath $cleanWim -CompressionType max
+    Export-WindowsImage -SourceImagePath $wimPath -SourceIndex $mountIndex -DestinationImagePath $cleanWim -CompressionType max
     Move-Item -Path $cleanWim -Destination $wimPath -Force
 }
 

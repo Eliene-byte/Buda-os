@@ -8,6 +8,8 @@ on:
       - '.github/workflows/build-bootable-iso.yml'
       - 'iso-builder/Publish-CI-Release.ps1'
       - 'iso-builder/Download-And-Build-Windows-ISO.ps1'
+      - 'iso-builder/Build-BudaOS-ISO.ps1'
+      - 'iso-builder/modules/**'
   workflow_dispatch:
     inputs:
       edition_profile:
@@ -36,7 +38,32 @@ jobs:
         shell: pwsh
         run: |
           $ed = if ("${{ inputs.edition_profile }}" -ne "") { "${{ inputs.edition_profile }}" } else { "Nirvana" }
-          .\iso-builder\Publish-CI-Release.ps1 -Edition $ed
+          $log = Join-Path $env:RUNNER_TEMP "buda-build.log"
+          "BUILD_LOG_PATH=$log" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          try {
+            .\iso-builder\Publish-CI-Release.ps1 -Edition $ed *>&1 | Tee-Object -FilePath $log
+            if ($LASTEXITCODE -ne $null -and $LASTEXITCODE -ne 0) { throw "Build falhou com codigo $LASTEXITCODE" }
+          } catch {
+            $_ | Out-String | Tee-Object -FilePath $log -Append
+            throw
+          }
+
+      - name: Report Build Failure Log as Issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tail = ""
+          if ($env:BUILD_LOG_PATH -and (Test-Path $env:BUILD_LOG_PATH)) {
+            $tail = (Get-Content -Path $env:BUILD_LOG_PATH -Tail 120) -join "`n"
+          }
+          if ($tail.Length -gt 30000) { $tail = $tail.Substring($tail.Length - 30000) }
+          $bodyFile = Join-Path $env:RUNNER_TEMP "failure-body.md"
+          $body = "## Falha automatica no build da ISO (run ${{ github.run_id }})`n`nDisco/ambiente do runner e ultimas 120 linhas do log:`n`n``````text`n$tail`n```````n"
+          $body | Set-Content -Path $bodyFile -Encoding UTF8
+          gh issue create --repo ${{ github.repository }} --title "CI ISO Build Failure - run ${{ github.run_id }}" --body-file $bodyFile --label "ci-build" 2>$null
+          if ($LASTEXITCODE -ne 0) { gh issue create --repo ${{ github.repository }} --title "CI ISO Build Failure - run ${{ github.run_id }}" --body-file $bodyFile }
 
       - name: Upload Complete Unsplit Bootable ISO as GitHub Artifact
         uses: actions/upload-artifact@v4
