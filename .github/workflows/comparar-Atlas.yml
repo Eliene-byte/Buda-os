@@ -49,14 +49,15 @@ jobs:
             $hdr | ForEach-Object { Add "$_" }
             Add '--- arquivos (Path/Size/Method/Encrypted) ---'
             $slt = & $seven l -slt -pmalte $f 2>&1
-            $cur = @{}
+            $cur = @{}; $shown = 0; $total = 0
             foreach ($line in $slt) {
               if ($line -match '^Path = (.+)$') { $cur.Path = $Matches[1] }
               elseif ($line -match '^Size = (.+)$') { $cur.Size = $Matches[1] }
               elseif ($line -match '^Method = (.+)$') { $cur.Method = $Matches[1] }
               elseif ($line -match '^Encrypted = (.+)$') { $cur.Encrypted = $Matches[1] }
-              elseif ($line -eq '' -and $cur.Path) { Add ("{0} | size={1} | method={2} | enc={3}" -f $cur.Path,$cur.Size,$cur.Method,$cur.Encrypted); $cur = @{} }
+              elseif ($line -eq '' -and $cur.Path) { $total++; if ($shown -lt 40) { Add ("{0} | size={1} | method={2} | enc={3}" -f $cur.Path,$cur.Size,$cur.Method,$cur.Encrypted); $shown++ }; $cur = @{} }
             }
+            Add ("(total de arquivos listados: $total)")
             Add '```'
           }
 
@@ -66,7 +67,9 @@ jobs:
             & $seven x -y -pmalte "-o$ex" "$dl\$n.apbx" | Out-Null
             Add ""; Add "## Conteudo extraido: $n"
             Add '```'
-            Get-ChildItem $ex -Recurse -File | ForEach-Object { Add ($_.FullName.Substring($ex.Length+1) + " (" + $_.Length + " bytes)") }
+            $allEx = Get-ChildItem $ex -Recurse -File
+            $allEx | Select-Object -First 60 | ForEach-Object { Add ($_.FullName.Substring($ex.Length+1) + " (" + $_.Length + " bytes)") }
+            Add ("(total de arquivos: " + $allEx.Count + ")")
             $conf = Join-Path $ex "playbook.conf"
             if (Test-Path $conf) {
               $bytes = [IO.File]::ReadAllBytes($conf)
@@ -159,6 +162,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $title = "Comparacao Atlas/ReviOS x BudaOS + Teste-L/M"
-          $existing = gh issue list --repo ${{ github.repository }} --search "Comparacao Atlas in:title" --json number -q '.[0].number'
-          if ($existing) { gh issue create --repo ${{ github.repository }} --title $title --body-file $env:CMP_REPORT | Out-Null; Write-Host "publicado (nova issue; havia #$existing)" } else { gh issue create --repo ${{ github.repository }} --title $title --body-file $env:CMP_REPORT }
+          if (-not (Test-Path $env:CMP_REPORT)) { Write-Host "relatorio nao encontrado"; exit 1 }
+          $body = Get-Content $env:CMP_REPORT -Raw
+          if ($body.Length -gt 60000) { $body = $body.Substring(0,60000) + "`n`n...(truncado)"; $body | Set-Content $env:CMP_REPORT -Encoding UTF8 }
+          gh issue create --repo ${{ github.repository }} --title "Comparacao Atlas/ReviOS x BudaOS + Teste-L/M" --body-file $env:CMP_REPORT
