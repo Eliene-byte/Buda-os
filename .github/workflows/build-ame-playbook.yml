@@ -147,6 +147,8 @@ jobs:
         shell: powershell
         run: |
           $path = "ame-playbook\playbook.conf"
+          $bytes = [IO.File]::ReadAllBytes($path)
+          if ($bytes.Length -gt 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) { throw "playbook.conf NAO pode ter BOM UTF-8 (o AME Beta rejeita); salve sem BOM, como Atlas/ReviOS" }
           try {
             $xml = [xml](Get-Content $path -Raw)
           } catch {
@@ -159,14 +161,26 @@ jobs:
           if (-not $radio) { throw "playbook.conf: <RadioPage> ausente" }
           Write-Host "playbook.conf OK no parser .NET ([xml]): versao $($xml.Playbook.Version), RadioPage DefaultOption=$($radio.DefaultOption), $($radio.Options.RadioOption.Count) opcoes"
 
-      - name: Build .apbx (7z AES, senha malte)
+      - name: Build .apbx (ZIP ZipCrypto, senha malte - formato Atlas comprovado)
         shell: pwsh
         run: |
-          python -m pip install --quiet py7zr
-          python tools/build_ame_playbook.py
-          $apbx = Get-Item "ame-playbook\BudaOS-10-Nirvana-AME.apbx"
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $stage = Join-Path $env:RUNNER_TEMP "apbx-stage"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "ame-playbook\playbook.conf" "$stage\playbook.conf" -Force
+          Copy-Item "ame-playbook\playbook.png" "$stage\playbook.png" -Force
+          Copy-Item "ame-playbook\Configuration" "$stage\Configuration" -Recurse -Force
+          Copy-Item "ame-playbook\Executables" "$stage\Executables" -Recurse -Force
+          $outApbx = Join-Path $env:RUNNER_TEMP "BudaOS-10-Nirvana-AME.apbx"
+          Push-Location $stage
+          & $seven a -tzip -mx=9 -p"malte" $outApbx "playbook.conf" "playbook.png" "Configuration" "Executables" | Out-Null
+          Pop-Location
+          if (-not (Test-Path $outApbx)) { throw "falha ao montar o .apbx" }
+          & $seven l -pmalte $outApbx | Select-Object -First 14 | ForEach-Object { Write-Host $_ }
+          $apbx = Get-Item $outApbx
           $mb = [math]::Round($apbx.Length / 1MB, 1)
-          Write-Host "APBX final: $mb MB"
+          Write-Host "APBX final (ZIP tipo Atlas): $mb MB"
           "APBX_PATH=$($apbx.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           "APBX_MB=$mb" | Out-File -FilePath $env:GITHUB_ENV -Append
           "APBX_SHA=$((Get-FileHash $apbx.FullName -Algorithm SHA256).Hash)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -183,10 +197,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $tag = "v3.9-ame-canonico"
+          $tag = "v4.0-ame-molde-Atlas"
           gh release view $tag --repo ${{ github.repository }} 2>$null
           if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
-          $notes = "Playbook COMPLETO do BudaOS para AME Wizard (Windows 10 22H2/LTSC x64) — edicao ZeroPing & Potencia Legado para PCs pre-2015.`n`n- Tamanho do .apbx: $env:APBX_MB MB (ferramentas offline: $env:PACK_MB MB; acrecimo desta edicao: $env:EXTRA_MB MB, teto de 300 MB respeitado)`n- SHA-256: $env:APBX_SHA`n- Base: CapFrameX, LibreHardwareMonitor, NVIDIA Profile Inspector, 7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal, NanaZip, TranslucentTB.`n- ZeroPing/Latencia: modulo proprio reversivel (fim do Nagle/delayed-ACK por placa, sem economia de energia na NIC), DXVK atual + legado, Magpie (upscaling), Special K, GoInterruptPolicy, Mem Reduct, Sysinternals (TCPView/Procmon/RAMMap), Angry IP Scanner, ParkControl e Process Lasso.`n- Potencia Legado: DirectX jun/2010 oficial, FanControl, PCSX2 e Sunshine (streaming LAN de poucos ms).`n- Transparencia: nenhum software faz ping zero na internet; removemos as fontes LOCAIS de latencia. DXVK/Special K sao apenas extraidos (nunca injetados automaticamente — anti-cheat).`n- v3.9 CONF CANONICO: playbook.conf reduzido ao subconjunto comprovado de playbooks que o AME Wizard aceita (base: arquivo real do ReviOS) — mesmos elementos, mesma ordem, mesmos atributos; removido <ProgressText>, versao em 2 partes e IsRequired explicito nas paginas.`n- v3.8.4 XML: playbook.conf reescrito em ASCII puro + BOM UTF-8 + CRLF (formato identico ao de playbooks aceitos pelo AME, ex.: ReviOS), ordem canonica dos elementos e VALIDACAO com o parser XML real do .NET ([xml]) no Windows ANTES de empacotar — a esteira nem monta o .apbx se o XML estiver invalido.`n- v3.8.3 SENSORES: o controlador termico le sensores reais do LibreHardwareMonitor via WMI quando ele esta aberto (CPU Package/GPU Core), com fallback ACPI e proxy por carga — sem carregar WinRing0 (esta na blocklist que a propria Fortaleza ativa) e sem nenhuma exclusao no Defender. Os 4 binarios C# agora sao COMPILADOS de verdade na esteira Windows a cada mudanca.`n- v3.8.2 IRQ NO NUCLEO FISICO: a afinidade de interrupcoes agora isola o nucleo fisico 0 inteiro (com Hyper-Threading, exclui tambem a irma logica da CPU 0) — em CPUs 2c/4t como o i5-4210U, o trabalho concentra nas threads restantes; nota de engenharia no README manda validar no jogo principal e reverter se um nucleo saturar.`n- v3.8.1 TRANSPARENCIA: documentacao corrigida pos-auditoria externa — controlador termico adaptativo (nao e machine learning), MSI/IRQ descritos como o codigo realmente faz, comparacoes justas com Atlas/ReviOS e ganhos de FPS como possibilidade por cenario, nao promessa.`n- v3.8 DRY-RUN: inclui Test-BudaProfiler.ps1 (somente leitura) — simule TODAS as decisoes no seu PC antes de aplicar e receba simulacao-hardware.txt na Area de Trabalho; Restore-All-Defaults agora le o log dinamico exato (Reverter-Modulo-*.cmd) e reverte 100% do que foi aplicado naquela maquina (MSI, IRQ, USB, GpuPreference, ZeroPing, servicos). Profiler agora reconhece GPUs moveis Fermi/Kepler/Maxwell e respeita a bateria no USB.`n- v3.7 MODO BLINDADO (zero efeito colateral por padrao): Game Bar/GameDVR vivos, saves do Xbox vivos, impressora/Bluetooth automaticos, busca funcional, CFA e AppLocker em modo AUDITORIA (registram, nao bloqueiam), DNS intocado, Chromecast/impressora de rede descobertos, whitelist estrita so na FortressMax, Wake-on-LAN preservado, QuickAssist/Paint/SSH mantidos. O agressivo virou opcao desmarcada e avisada.`n- v3.6 HARDWARE PROFILER: o Modulo 00 detecta CPU (geracao/MBEC) e GPU (arquitetura/Vulkan/hibrida) e gera hardware-profile.json que COMANDA os demais modulos — VBS/HVCI desligado automaticamente em CPU pre-8a gen/Zen 2 (sem stutter), MSI Mode so em GPU+rede, GpuPreference automatico so em notebook hibrido e recomendacao Magpie/DXVK legado/DXVK atual no relatorio final conforme a placa real.`n- v3.5 AUDITADO E RIGIDO: afinidade de IRQ real (DevicePolicy=4 fora da CPU 0), backup+reversao de TODO ajuste de hardware (Reverter-Modulo-10.cmd), fim da duplicidade 02x10, remocao do Edge/OneDrive com verificacao real pos-remocao e metricas honestas (sem multiplicadores).`n- Debloat Extremo estilo Atom (opcional no AME): apps extremos fora (Fotos, Paint 3D, Calculadora UWP, provisionados inclusive), servicos consumidores desativados com script de reversao, e remocao completa de Edge+OneDrive mantendo o WebView2. Defender/Fortaleza intactos.`n- Motor UltraGamer 5000+, BudaAI Cooling, timer de 0.500 ms e Fortaleza BudaShield Zero-Trust (Defender mantido).`n`nBaixe o .apbx abaixo e arraste para o AME Wizard."
+          $notes = "v4.0 MOLDE Atlas (correcao definitiva do erro de XML no AME Wizard): apos bisseccao completa (testes A-AA), concluiu-se que o AME Beta le o playbook.conf com parser sequencial rigido e rejeitava a RAIZ do nosso conf (molde antigo). O playbook.conf foi reescrito elemento por elemento no molde do Atlas 0.4.1 - mesma ordem e mesmos elementos estruturais, SEM BOM UTF-8 - e o .apbx passou a ser ZIP ZipCrypto senha malte com 7z.exe oficial (o .apbx oficial do Atlas e um ZIP renomeado; formato comprovado abrindo no AME do usuario). Conteudo interno (paginas, opcoes buda-*, YAMLs, modulos 00-13, pacote offline) identico ao da v3.9. Tamanho: $env:APBX_MB MB. SHA-256: $env:APBX_SHA"
           $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
           $notes | Set-Content -Path $notesFile -Encoding UTF8
-          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana — Playbook AME Conf Canonico (v3.9)" --notes-file $notesFile
+          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana - Playbook AME Molde Atlas (v4.0)" --notes-file $notesFile

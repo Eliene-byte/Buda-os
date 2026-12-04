@@ -86,6 +86,19 @@ $allowedRoot = @("Name","Username","UniqueId","ShortDescription","Title","Descri
 foreach ($el in $xml.Playbook.ChildNodes) {
     if ($el.NodeType -eq 'Element' -and $el.Name -notin $allowedRoot) { Warn "Elemento raiz fora do conjunto comprovado: <$($el.Name)>" }
 }
+
+# Ordem da raiz: o AME Beta usa parser sequencial rigido — a ordem comprovada e a do Atlas 0.4.1.
+# (Descoberto na bisseccao A-AA: nossa raiz em outra ordem era rejeitada com "erro de XML".)
+$canon = @("Name","Username","Title","ShortDescription","Description","Details","ProgressText","Version","SupportedBuilds","Requirements","UniqueId","InstallGuide","Overhaul","UseKernelDriver","AllowUnsupportedUpgrades","ProductCode","EstimatedMinutes","Git","Website","DonateLink","FeaturePages")
+$lastIdx = -1; $orderBad = $false
+foreach ($el in $xml.Playbook.ChildNodes) {
+    if ($el.NodeType -ne 'Element') { continue }
+    $idx = [array]::IndexOf($canon, $el.Name)
+    if ($idx -lt 0) { continue }
+    if ($idx -lt $lastIdx) { $orderBad = $true; Bad "Ordem da raiz fora do molde Atlas: <$($el.Name)> aparece tarde demais" }
+    $lastIdx = [Math]::Max($lastIdx, $idx)
+}
+if (-not $orderBad) { Ok "Ordem da raiz no molde Atlas (parser sequencial do AME)" }
 $allowedPage = @("RadioPage","CheckboxPage","RadioImagePage","InfoPage")
 $allowedPageAttr = @("IsRequired","DefaultOption","Description","DependsOn","CheckDefaultBrowser")
 $allowedOpt = @("RadioOption","CheckboxOption","RadioImageOption")
