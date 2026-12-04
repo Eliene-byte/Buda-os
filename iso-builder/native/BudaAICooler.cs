@@ -81,9 +81,10 @@ internal static class BudaAICooler
         {
             try
             {
-                Process.Start(new ProcessStartInfo("powercfg",
+                var proc = Process.Start(new ProcessStartInfo("powercfg",
                     "/" + mode + " SCHEME_CURRENT SUB_PROCESSOR " + setting + " " + value)
-                { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(3000);
+                { CreateNoWindow = true, UseShellExecute = false });
+                if (proc != null) proc.WaitForExit(3000);
             }
             catch { }
         }
@@ -102,8 +103,9 @@ internal static class BudaAICooler
         PowerCfg("SYSCOOLPOL", 1); // ativa: ventoinha primeiro, clock depois
         try
         {
-            Process.Start(new ProcessStartInfo("powercfg", "/setactive SCHEME_CURRENT")
-            { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(3000);
+            var activeProc = Process.Start(new ProcessStartInfo("powercfg", "/setactive SCHEME_CURRENT")
+            { CreateNoWindow = true, UseShellExecute = false });
+            if (activeProc != null) activeProc.WaitForExit(3000);
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             if (File.Exists(LogPath) && new FileInfo(LogPath).Length > 1048576)
                 File.Move(LogPath, LogPath + ".old");
