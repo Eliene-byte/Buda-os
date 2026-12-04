@@ -24,6 +24,38 @@ internal static class BudaAICooler
         catch { return 0; }
     }
 
+    private static string _tempSource = "proxy";
+
+    // LibreHardwareMonitor (SOMENTE se o usuario estiver com ele aberto):
+    // le os sensores reais de CPU/GPU pelo namespace WMI
+    // root\LibreHardwareMonitor. Nao carregamos nenhum driver (nada de
+    // WinRing0 proprio — ele esta na blocklist de drivers vulneraveis que
+    // a Fortaleza ativa) e nenhuma exclusao e criada no Defender.
+    private static double ReadLibreHardwareMonitorC()
+    {
+        try
+        {
+            using (var searcher = new ManagementObjectSearcher(@"root\LibreHardwareMonitor",
+                "SELECT Name, Value FROM Sensor WHERE SensorType = 'Temperature'"))
+            {
+                double best = -1;
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    string name = Convert.ToString(obj["Name"]);
+                    double v = Convert.ToDouble(obj["Value"]);
+                    if (v <= 0 || v > 120) continue;
+                    if (name.IndexOf("CPU Package", StringComparison.OrdinalIgnoreCase) >= 0) return v;
+                    if (name.IndexOf("CPU", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        name.IndexOf("GPU Core", StringComparison.OrdinalIgnoreCase) >= 0)
+                        best = Math.Max(best, v);
+                }
+                return best;
+            }
+        }
+        catch { /* LHM fechado/ausente: cai para ACPI/proxy */ }
+        return -1;
+    }
+
     // Temperatura ACPI em Celsius, ou -1 quando o notebook nao expoe o sensor.
     private static double ReadTemperatureC()
     {
@@ -76,8 +108,8 @@ internal static class BudaAICooler
             if (File.Exists(LogPath) && new FileInfo(LogPath).Length > 1048576)
                 File.Move(LogPath, LogPath + ".old");
             File.AppendAllText(LogPath, string.Format(
-                "{0:yyyy-MM-dd HH:mm:ss} temp={1:F1}C carga={2:F0}% -> tetoCPU={3}% boost={4} ({5})\r\n",
-                DateTime.Now, temp, load, maxCpu, boost, reason));
+                "{0:yyyy-MM-dd HH:mm:ss} temp={1:F1}C carga={2:F0}% -> tetoCPU={3}% boost={4} ({5}) [fonte: {6}]\r\n",
+                DateTime.Now, temp, load, maxCpu, boost, reason, _tempSource));
         }
         catch { }
     }
@@ -94,7 +126,13 @@ internal static class BudaAICooler
             {
                 Thread.Sleep(2000);
                 double load = ReadCpuPercent(cpu);
-                double sensor = ReadTemperatureC();
+                double sensor = ReadLibreHardwareMonitorC();
+                if (sensor > 0) { _tempSource = "LibreHardwareMonitor"; }
+                else
+                {
+                    sensor = ReadTemperatureC();
+                    _tempSource = sensor > 0 ? "ACPI" : "proxy-carga";
+                }
 
                 emaLoad = first ? load : (0.25 * load) + (0.75 * emaLoad);
                 double slope = emaLoad - prevEma; // tendencia: subindo ou descendo

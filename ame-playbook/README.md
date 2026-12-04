@@ -48,6 +48,15 @@ usa media movel exponencial (EMA) + inclinacao de tendencia para antecipar
 o pico termico e ajusta com histerese o teto de CPU, o boost e a politica
 de resfriamento via `powercfg`. Sem sensor ACPI, usa proxy por carga
 sustentada. Log em `C:\BudaOS\Logs\AICooling.log`.
+**Fontes de temperatura (em ordem):** 1) **LibreHardwareMonitor via WMI**
+(se você deixar o LHM aberto — sensores reais de CPU/GPU, sem carregarmos
+nenhum driver); 2) zona térmica ACPI; 3) proxy por carga sustentada. A
+fonte usada aparece no log (`[fonte: ...]`). Decisão deliberada de
+segurança: **não** criamos exclusão no Defender para o WinRing0 — esse
+driver está na blocklist de drivers vulneráveis que a própria Fortaleza
+ativa; quem usa o LHM por conta própria assume essa escolha, e sem ele o
+controlador continua funcionando pelos fallbacks. O serviço roda como
+SYSTEM (tarefa `BudaAI-CoolingEngine`, RunLevel Highest).
 
 ### Sobre o ganho de FPS
 O conjunto (debloat + timer de 0,5 ms + MSI Mode + perfis por jogo +

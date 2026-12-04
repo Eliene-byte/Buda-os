@@ -9,6 +9,8 @@ on:
       - 'ame-playbook/Executables/BudaOS/Test-BudaProfiler.ps1'
       - 'ame-playbook/Executables/BudaOS/modules/00-HardwareProfiler.ps1'
       - 'ame-playbook/Executables/BudaOS/modules/10-UltraGamer-Engine.ps1'
+      - 'ame-playbook/Executables/BudaOS/native/*.cs'
+      - 'iso-builder/native/*.cs'
   workflow_dispatch:
 
 permissions:
@@ -41,6 +43,23 @@ jobs:
           }
           $out += "RESULTADO PARSER: $fail arquivo(s) com erro de sintaxe"
           $out | Set-Content -Path "$env:RUNNER_TEMP\test1-parser.txt" -Encoding UTF8
+          $out | ForEach-Object { Write-Host $_ }
+          if ($fail -gt 0) { exit 1 }
+
+      - name: Teste 1.5 — Compilar os 4 binarios C# com o csc.exe real do Windows
+        shell: powershell
+        run: |
+          $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $out = @()
+          $fail = 0
+          Get-ChildItem "ame-playbook\Executables\BudaOS\native\*.cs" | ForEach-Object {
+            $exe = Join-Path $env:RUNNER_TEMP ($_.BaseName + ".exe")
+            & $csc /nologo /target:exe /optimize+ "/out:$exe" "/reference:System.Management.dll" "/reference:System.ServiceProcess.dll" $_.FullName 2>&1 | ForEach-Object { $out += "   $_" }
+            if (Test-Path $exe) { $out += "OK csc compila: $($_.Name) ($([math]::Round((Get-Item $exe).Length/1KB,1)) KB)" }
+            else { $fail++; $out += "FALHA csc: $($_.Name)" }
+          }
+          $out += "RESULTADO CSC: $fail falha(s)"
+          $out | Set-Content -Path "$env:RUNNER_TEMP\test1b-csc.txt" -Encoding UTF8
           $out | ForEach-Object { Write-Host $_ }
           if ($fail -gt 0) { exit 1 }
 
@@ -88,7 +107,7 @@ jobs:
         run: |
           $body = Join-Path $env:RUNNER_TEMP "relatorio.md"
           $lines = @("# Teste AO VIVO em Windows real (VM GitHub Actions)", "", "Data: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') UTC-ish | Runner: windows-latest", "")
-          foreach ($f in @("test1-parser.txt","test2-dryrun.txt","test3-profiler.txt")) {
+          foreach ($f in @("test1-parser.txt","test1b-csc.txt","test2-dryrun.txt","test3-profiler.txt")) {
             $path = Join-Path $env:RUNNER_TEMP $f
             $lines += "## $f"
             $lines += '```'
