@@ -72,6 +72,20 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Modo Blindado — zero efeito colateral por padrão (v3.7)
+
+Após a auditoria de conflitos, tudo que podia "quebrar sem avisar" saiu do
+padrão: **Game Bar e gravação (Win+G) funcionam**, saves em nuvem do Xbox
+funcionam, **impressora e Bluetooth automáticos**, busca do Windows sob
+demanda, Controlled Folder Access e AppLocker em **modo auditoria**
+(registram, nunca bloqueiam saves/apps), **DNS intocado**,
+Chromecast/DLNA/impressoras de rede descobertos, whitelist estrita de
+saída **só na edição FortressMax**, Wake-on-LAN preservado e
+QuickAssist/Paint clássico/SSH mantidos. As remoções agressivas estilo
+Atom viraram opções **desmarcadas**, com avisos na própria tela do AME.
+Garantia honesta: risco zero absoluto não existe em nenhum software —
+mas por padrão, nada que você usa é desligado.
+
 ## Hardware Profiler — decisões corretas por máquina (v3.6)
 
 O novo **Módulo 00** roda antes de todos e gera

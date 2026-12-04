@@ -5,7 +5,7 @@
     (%TEMP%, %TMP%, %APPDATA%, Downloads Público) e bloqueia abuso de LOLBins para usuários comuns,
     permitindo execução irrestrita de aplicativos legítimos instalados em Program Files, Windows e bibliotecas de jogos autorizadas.
   -->
-  <RuleCollection Type="Exe" EnforcementMode="Enabled">
+  <RuleCollection Type="Exe" EnforcementMode="AuditOnly">
     <!-- Administradores mantêm controle explícito (protegido pelo UAC Secure Desktop Nível Máximo) -->
     <FilePathRule Id="a216d56f-8f42-4c23-9122-000000000001" Name="Permitir Administradores (Protegido por UAC Secure Desktop)" Description="Administradores verificados no Secure Desktop" UserOrGroupSid="S-1-5-32-544" Action="Allow">
       <Conditions>
@@ -45,7 +45,7 @@
     </FilePathRule>
   </RuleCollection>
 
-  <RuleCollection Type="Script" EnforcementMode="Enabled">
+  <RuleCollection Type="Script" EnforcementMode="AuditOnly">
     <FilePathRule Id="b316d56f-8f42-4c23-9122-000000000001" Name="Permitir Scripts BudaOS e Administradores" Description="Scripts auditados BudaOS" UserOrGroupSid="S-1-5-32-544" Action="Allow">
       <Conditions>
         <FilePathCondition Path="*" />
@@ -63,7 +63,7 @@
     </FilePathRule>
   </RuleCollection>
 
-  <RuleCollection Type="Msi" EnforcementMode="Enabled">
+  <RuleCollection Type="Msi" EnforcementMode="AuditOnly">
     <FilePublisherRule Id="c416d56f-8f42-4c23-9122-000000000001" Name="Permitir Instaladores MSI Assinados Digitalmente" Description="Exige assinatura válida ou aprovação Admin" UserOrGroupSid="S-1-1-0" Action="Allow">
       <Conditions>
         <FilePublisherCondition PublisherName="*" ProductName="*" BinaryName="*">

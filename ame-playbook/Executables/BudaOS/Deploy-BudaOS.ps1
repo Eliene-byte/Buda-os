@@ -89,7 +89,7 @@ if (Test-Path $wall) { & $wall -Online -EditionProfile $EditionProfile }
 # 6. Fortaleza BudaShield Zero-Trust permanente (Defender FORTALECIDO, nunca removido)
 Write-Host "[6/7] Ativando a Fortaleza BudaShield Zero-Trust (12 camadas)..." -ForegroundColor Magenta
 $shield = Join-Path $TargetRoot "modules\03-BudaShield-Fortress.ps1"
-$strictFw = $EditionProfile -in @("Nirvana", "FortressMax")
+$strictFw = $EditionProfile -eq "FortressMax" # v3.7: Nirvana/Lite/Nano sem whitelist estrita (nada de app/jogo sem internet)
 if (Test-Path $shield) { & $shield -Online -StrictOutboundWhitelist $strictFw }
 
 $sentinel = Join-Path $TargetRoot "security\BudaShield-Sentinel.ps1"

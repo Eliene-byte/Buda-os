@@ -2,51 +2,219 @@
   "schemaVersion": "2.0.0",
   "description": "Matriz de Serviços Auditada do BudaOS 10 Nirvana + BudaShield Fortress. Ao contrário do AtomOS que desativa serviços de segurança às cegas, o BudaOS protege serviços criptográficos/Zero-Trust e desativa 100% da telemetria, descoberta lateral insegura e bloatware.",
   "disabledTelemetryAndBloat": [
-    { "name": "DiagTrack", "display": "Connected User Experiences and Telemetry", "reason": "Telemetria primária da Microsoft" },
-    { "name": "dmwappushservice", "display": "WAP Push Message Routing Service", "reason": "Roteamento de telemetria e rastreamento" },
-    { "name": "diagnosticshub.standardcollector.service", "display": "Diagnostics Hub Standard Collector", "reason": "Coleta diagnóstica em background" },
-    { "name": "WerSvc", "display": "Windows Error Reporting Service", "reason": "Envio externo de dumps de memória (risco de vazamento de dados)" },
-    { "name": "PcaSvc", "display": "Program Compatibility Assistant", "reason": "Overhead constante de monitoramento de executáveis legados" },
-    { "name": "MapsBroker", "display": "Downloaded Maps Manager", "reason": "Bloatware em segundo plano" },
-    { "name": "lfsvc", "display": "Geolocation Service", "reason": "Rastreamento físico de localização" },
-    { "name": "RetailDemo", "display": "Retail Demo Service", "reason": "Modo demonstração de loja" },
-    { "name": "wisvc", "display": "Windows Insider Service", "reason": "Telemetria Insider" },
-    { "name": "WalletService", "display": "WalletService", "reason": "Componente descontinuado" },
-    { "name": "PhoneSvc", "display": "Phone Service", "reason": "Telefonia desnecessária em PC" },
-    { "name": "TapiSrv", "display": "Telephony", "reason": "API de modem discado legada" },
-    { "name": "Fax", "display": "Fax", "reason": "Superfície de ataque legada (Print/Fax)" },
-    { "name": "WMPNetworkSvc", "display": "Windows Media Player Network Sharing", "reason": "Compartilhamento UPnP inseguro na LAN" },
-    { "name": "XblGameSave", "display": "Xbox Live Game Save", "reason": "Sincronização opcional em background (reativável em 1 clique)" }
+    {
+      "name": "DiagTrack",
+      "display": "Connected User Experiences and Telemetry",
+      "reason": "Telemetria primária da Microsoft"
+    },
+    {
+      "name": "dmwappushservice",
+      "display": "WAP Push Message Routing Service",
+      "reason": "Roteamento de telemetria e rastreamento"
+    },
+    {
+      "name": "diagnosticshub.standardcollector.service",
+      "display": "Diagnostics Hub Standard Collector",
+      "reason": "Coleta diagnóstica em background"
+    },
+    {
+      "name": "WerSvc",
+      "display": "Windows Error Reporting Service",
+      "reason": "Envio externo de dumps de memória (risco de vazamento de dados)"
+    },
+    {
+      "name": "PcaSvc",
+      "display": "Program Compatibility Assistant",
+      "reason": "Overhead constante de monitoramento de executáveis legados"
+    },
+    {
+      "name": "MapsBroker",
+      "display": "Downloaded Maps Manager",
+      "reason": "Bloatware em segundo plano"
+    },
+    {
+      "name": "lfsvc",
+      "display": "Geolocation Service",
+      "reason": "Rastreamento físico de localização"
+    },
+    {
+      "name": "RetailDemo",
+      "display": "Retail Demo Service",
+      "reason": "Modo demonstração de loja"
+    },
+    {
+      "name": "wisvc",
+      "display": "Windows Insider Service",
+      "reason": "Telemetria Insider"
+    },
+    {
+      "name": "WalletService",
+      "display": "WalletService",
+      "reason": "Componente descontinuado"
+    },
+    {
+      "name": "PhoneSvc",
+      "display": "Phone Service",
+      "reason": "Telefonia desnecessária em PC"
+    },
+    {
+      "name": "TapiSrv",
+      "display": "Telephony",
+      "reason": "API de modem discado legada"
+    },
+    {
+      "name": "Fax",
+      "display": "Fax",
+      "reason": "Superfície de ataque legada (Print/Fax)"
+    },
+    {
+      "name": "WMPNetworkSvc",
+      "display": "Windows Media Player Network Sharing",
+      "reason": "Compartilhamento UPnP inseguro na LAN"
+    }
   ],
   "disabledZeroTrustAttackSurface": [
-    { "name": "RemoteRegistry", "display": "Remote Registry", "reason": "Vetor clássico de movimentação lateral remota" },
-    { "name": "RemoteAccess", "display": "Routing and Remote Access", "reason": "Impede roteamento não autorizado" },
-    { "name": "TermService", "display": "Remote Desktop Services", "reason": "RDP desativado por padrão na Fortaleza Zero-Trust" },
-    { "name": "UmRdpService", "display": "Remote Desktop Services UserMode Port Redirector", "reason": "Redirecionamento RDP bloqueado" },
-    { "name": "SessionEnv", "display": "Remote Desktop Configuration", "reason": "Superfície RDP eliminada" },
-    { "name": "WinRM", "display": "Windows Remote Management (WS-Management)", "reason": "Impede execução remota via PowerShell Remoting externo" },
-    { "name": "LanmanServer", "display": "Server (SMB Share)", "reason": "Fecha portas 445/139 contra exploits tipo EternalBlue/Ransomware worm" },
-    { "name": "SSDPSRV", "display": "SSDP Discovery", "reason": "Fecha descoberta UPnP/SSDP vulnerável na rede local" },
-    { "name": "upnphost", "display": "UPnP Device Host", "reason": "Evita abertura automática de portas e exploits UPnP" },
-    { "name": "WinHttpAutoProxySvc", "display": "WinHTTP Web Proxy Auto-Discovery (WPAD)", "reason": "Bloqueia ataques Man-in-the-Middle via spoofing WPAD" },
-    { "name": "icssvc", "display": "Windows Mobile Hotspot Service", "reason": "Impede ponte de rede não autorizada" },
-    { "name": "lltdsvc", "display": "Link-Layer Topology Discovery Mapper", "reason": "Oculta topologia da máquina em redes não confiáveis" }
+    {
+      "name": "RemoteRegistry",
+      "display": "Remote Registry",
+      "reason": "Vetor clássico de movimentação lateral remota"
+    },
+    {
+      "name": "RemoteAccess",
+      "display": "Routing and Remote Access",
+      "reason": "Impede roteamento não autorizado"
+    },
+    {
+      "name": "TermService",
+      "display": "Remote Desktop Services",
+      "reason": "RDP desativado por padrão na Fortaleza Zero-Trust"
+    },
+    {
+      "name": "UmRdpService",
+      "display": "Remote Desktop Services UserMode Port Redirector",
+      "reason": "Redirecionamento RDP bloqueado"
+    },
+    {
+      "name": "SessionEnv",
+      "display": "Remote Desktop Configuration",
+      "reason": "Superfície RDP eliminada"
+    },
+    {
+      "name": "WinRM",
+      "display": "Windows Remote Management (WS-Management)",
+      "reason": "Impede execução remota via PowerShell Remoting externo"
+    },
+    {
+      "name": "LanmanServer",
+      "display": "Server (SMB Share)",
+      "reason": "Fecha portas 445/139 contra exploits tipo EternalBlue/Ransomware worm"
+    },
+    {
+      "name": "SSDPSRV",
+      "display": "SSDP Discovery",
+      "reason": "Fecha descoberta UPnP/SSDP vulnerável na rede local"
+    },
+    {
+      "name": "upnphost",
+      "display": "UPnP Device Host",
+      "reason": "Evita abertura automática de portas e exploits UPnP"
+    },
+    {
+      "name": "WinHttpAutoProxySvc",
+      "display": "WinHTTP Web Proxy Auto-Discovery (WPAD)",
+      "reason": "Bloqueia ataques Man-in-the-Middle via spoofing WPAD"
+    },
+    {
+      "name": "icssvc",
+      "display": "Windows Mobile Hotspot Service",
+      "reason": "Impede ponte de rede não autorizada"
+    },
+    {
+      "name": "lltdsvc",
+      "display": "Link-Layer Topology Discovery Mapper",
+      "reason": "Oculta topologia da máquina em redes não confiáveis"
+    }
   ],
   "manualOnDemand": [
-    { "name": "SysMain", "display": "SysMain (Superfetch)", "startup": "DisabledOnNVMe", "reason": "Desativado em SSD/NVMe para reduzir escritas e DPC latency" },
-    { "name": "WSearch", "display": "Windows Search Indexer", "startup": "Disabled", "reason": "Zero uso de disco/CPU em background; busca instantânea via Everything opcional" },
-    { "name": "Spooler", "display": "Print Spooler", "startup": "Disabled", "reason": "Mitigação total contra PrintNightmare (CVE-2021-34527); reativável em 1 clique" },
-    { "name": "bthserv", "display": "Bluetooth Support Service", "startup": "Manual", "reason": "Inicia somente quando adaptador Bluetooth é utilizado" },
-    { "name": "wuauserv", "display": "Windows Update", "startup": "Manual", "reason": "Atualizações sob controle manual — atualiza assinaturas de segurança sem reiniciar durante jogos" }
+    {
+      "name": "SysMain",
+      "display": "SysMain (Superfetch)",
+      "startup": "Manual",
+      "reason": "Manual (auditoria v3.7): nao desativar — em HDD antigo ele AJUDA; so sobe sob demanda"
+    },
+    {
+      "name": "WSearch",
+      "display": "Windows Search Indexer",
+      "startup": "Manual",
+      "reason": "Manual (v3.7): busca do Explorer/Outlook continua funcionando sob demanda"
+    },
+    {
+      "name": "Spooler",
+      "display": "Print Spooler",
+      "startup": "Automatic",
+      "reason": "Automatico (v3.7): impressora funciona sempre; PrintNightmare e mitigado pelas atualizacoes do Windows, nao desligando o servico"
+    },
+    {
+      "name": "bthserv",
+      "display": "Bluetooth Support Service",
+      "startup": "Automatic",
+      "reason": "Automatico (v3.7): Bluetooth conecta na hora, sem atraso"
+    },
+    {
+      "name": "wuauserv",
+      "display": "Windows Update",
+      "startup": "Manual",
+      "reason": "Atualizações sob controle manual — atualiza assinaturas de segurança sem reiniciar durante jogos"
+    }
   ],
   "protectedSecurityCritical": [
-    { "name": "mpssvc", "display": "Windows Defender Firewall", "startup": "Automatic", "reason": "Motor obrigatório das regras Outbound Zero-Trust do BudaShield" },
-    { "name": "BFE", "display": "Base Filtering Engine", "startup": "Automatic", "reason": "Filtro de pacotes kernel indispensável para Firewall e Anti-Telemetria" },
-    { "name": "WinDefend", "display": "Microsoft Defender Antivirus Service", "startup": "Automatic", "reason": "Motor de ASR (16 regras), Exploit Guard e Anti-Ransomware com exclusões inteligentes de baixa latência" },
-    { "name": "SgrmBroker", "display": "System Guard Runtime Monitor Broker", "startup": "Automatic", "reason": "Integridade de runtime do System Guard / Zero-Trust" },
-    { "name": "appidsvc", "display": "Application Identity", "startup": "Automatic", "reason": "Obrigatório para imposição em tempo real do AppLocker Zero-Trust" },
-    { "name": "CryptSvc", "display": "Cryptographic Services", "startup": "Automatic", "reason": "Validação de assinaturas digitais WDAC/Drivers/Anti-Cheat" },
-    { "name": "EventLog", "display": "Windows Event Log", "startup": "Automatic", "reason": "Trilha de auditoria forense BudaShield Sentinel (Eventos 4688/4104)" },
-    { "name": "Dnscache", "display": "DNS Client", "startup": "Automatic", "reason": "Cache DNS rápido + suporte a DNS-over-HTTPS" }
+    {
+      "name": "mpssvc",
+      "display": "Windows Defender Firewall",
+      "startup": "Automatic",
+      "reason": "Motor obrigatório das regras Outbound Zero-Trust do BudaShield"
+    },
+    {
+      "name": "BFE",
+      "display": "Base Filtering Engine",
+      "startup": "Automatic",
+      "reason": "Filtro de pacotes kernel indispensável para Firewall e Anti-Telemetria"
+    },
+    {
+      "name": "WinDefend",
+      "display": "Microsoft Defender Antivirus Service",
+      "startup": "Automatic",
+      "reason": "Motor de ASR (16 regras), Exploit Guard e Anti-Ransomware com exclusões inteligentes de baixa latência"
+    },
+    {
+      "name": "SgrmBroker",
+      "display": "System Guard Runtime Monitor Broker",
+      "startup": "Automatic",
+      "reason": "Integridade de runtime do System Guard / Zero-Trust"
+    },
+    {
+      "name": "appidsvc",
+      "display": "Application Identity",
+      "startup": "Automatic",
+      "reason": "Obrigatório para imposição em tempo real do AppLocker Zero-Trust"
+    },
+    {
+      "name": "CryptSvc",
+      "display": "Cryptographic Services",
+      "startup": "Automatic",
+      "reason": "Validação de assinaturas digitais WDAC/Drivers/Anti-Cheat"
+    },
+    {
+      "name": "EventLog",
+      "display": "Windows Event Log",
+      "startup": "Automatic",
+      "reason": "Trilha de auditoria forense BudaShield Sentinel (Eventos 4688/4104)"
+    },
+    {
+      "name": "Dnscache",
+      "display": "DNS Client",
+      "startup": "Automatic",
+      "reason": "Cache DNS rápido + suporte a DNS-over-HTTPS"
+    }
   ]
 }

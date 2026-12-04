@@ -66,6 +66,8 @@ try {
     Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {
         try {
             Disable-NetAdapterPowerManagement -Name $_.Name -ErrorAction Stop
+            # Preserva Wake-on-LAN (v3.7): acordar pelo pacote magico continua valendo
+            try { Enable-NetAdapterPowerManagement -Name $_.Name -WakeOnMagicPacket -ErrorAction SilentlyContinue } catch {}
             $revert += "REM Reative a economia de energia de '$($_.Name)' no Gerenciador de Dispositivos"
             $changes++
             Write-Host "  -> '$($_.Name)': economia de energia desligada (fim dos micro-congelamentos de ping)." -ForegroundColor Yellow

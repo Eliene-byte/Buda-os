@@ -143,13 +143,11 @@ switch ($Mode) {
     "Services" {
         $revert = @("@echo off", "REM Reverter Modulo 13 (Services) - gerado em $stamp")
         $services = @(
-            "SysMain", "WSearch", "DiagTrack", "dmwappushservice", "WerSvc",
-            "PcaSvc", "MapsBroker", "lfsvc", "RetailDemo", "wisvc",
-            "WalletService", "PhoneSvc", "TapiSrv", "Fax", "WMPNetworkSvc",
-            "XblGameSave", "SensorService", "SensrSvc", "SensorDataService",
-            "FrameServer", "StiSvc", "SCardSvr", "ScDeviceEnum",
-            "NetTcpPortSharing", "RemoteRegistry", "GraphicsPerfSvc",
-            "CDPSvc"
+            # Lista ULTRA-segura (auditoria v3.7): so telemetria/consumo puro.
+            # Camera, scanner, certificado, busca, SysMain, Xbox e Telefonia
+            # NAO entram — nada que o usuario possa precisar some daqui.
+            "DiagTrack", "dmwappushservice", "MapsBroker", "RetailDemo",
+            "wisvc", "WalletService", "WMPNetworkSvc", "RemoteRegistry"
         )
         foreach ($svc in $services) {
             $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$svc"

@@ -69,8 +69,8 @@ reg add "$mmcssPath\Tasks\Games" /v "SFIO Priority" /t REG_SZ /d "High" /f | Out
 Write-Host "  -> Ativando HAGS (HwSchMode=2), DirectX Flip-Model e eliminando GameDVR Overlay Lag..." -ForegroundColor Yellow
 reg add "$sysPrefix\Control\GraphicsDrivers" /v "HwSchMode" /t REG_DWORD /d 2 /f | Out-Null
 reg add "$sysPrefix\Control\GraphicsDrivers" /v "TdrLevel" /t REG_DWORD /d 3 /f | Out-Null
-reg add "$softPrefix\Policies\Microsoft\Windows\GameDVR" /v "AllowGameDVR" /t REG_DWORD /d 0 /f | Out-Null
-reg add "$defPrefix\System\GameConfigStore" /v "GameDVR_Enabled" /t REG_DWORD /d 0 /f | Out-Null
+# Game Bar/GameDVR PRESERVADOS (auditoria v3.7): Win+G e gravacao de clipes
+# continuam funcionando — nada de quebrar o Xbox de quem usa.
 reg add "$defPrefix\System\GameConfigStore" /v "GameDVR_FSEBehaviorMode" /t REG_DWORD /d 2 /f | Out-Null
 reg add "$defPrefix\System\GameConfigStore" /v "GameDVR_HonorUserFSEBehaviorMode" /t REG_DWORD /d 1 /f | Out-Null
 reg add "$defPrefix\System\GameConfigStore" /v "GameDVR_DXGIHonorFSEWindowsCompatible" /t REG_DWORD /d 1 /f | Out-Null
@@ -101,7 +101,7 @@ foreach ($svc in $ServicesMatrix.disabledZeroTrustAttackSurface) {
     reg add "$sysPrefix\Services\$($svc.name)" /v "Start" /t REG_DWORD /d 4 /f 2>&1 | Out-Null
 }
 foreach ($svc in $ServicesMatrix.manualOnDemand) {
-    $startVal = if ($svc.startup -match "Disabled") { 4 } else { 3 }
+    $startVal = if ($svc.startup -eq "Automatic") { 2 } elseif ($svc.startup -match "Disabled") { 4 } else { 3 }
     reg add "$sysPrefix\Services\$($svc.name)" /v "Start" /t REG_DWORD /d $startVal /f 2>&1 | Out-Null
 }
 foreach ($svc in $ServicesMatrix.protectedSecurityCritical) {

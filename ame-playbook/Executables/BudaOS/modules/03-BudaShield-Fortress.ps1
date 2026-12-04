@@ -162,7 +162,7 @@ foreach ($guid in $asrGuids) {
 
 # Anti-Ransomware Controlled Folder Access + Network Protection + PUA Block
 $cfaKey = "$softPrefix\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\Controlled Folder Access"
-reg add "$cfaKey" /v "EnableControlledFolderAccess" /t REG_DWORD /d 1 /f | Out-Null
+reg add "$cfaKey" /v "EnableControlledFolderAccess" /t REG_DWORD /d 2 /f | Out-Null # 2=AuditMode (v3.7): registra, mas NUNCA bloqueia save de jogo/app
 $npKey = "$softPrefix\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection"
 reg add "$npKey" /v "EnableNetworkProtection" /t REG_DWORD /d 1 /f | Out-Null
 reg add "$softPrefix\Policies\Microsoft\Windows Defender" /v "PUAProtection" /t REG_DWORD /d 1 /f | Out-Null
@@ -225,8 +225,6 @@ if (-not $Online) {
         "$env:SystemRoot\SysWOW64\cscript.exe",
         "$env:SystemRoot\System32\regsvr32.exe",
         "$env:SystemRoot\SysWOW64\regsvr32.exe",
-        "$env:SystemRoot\System32\rundll32.exe",
-        "$env:SystemRoot\System32\certutil.exe",
         "$env:SystemRoot\System32\bitsadmin.exe",
         "$env:SystemRoot\System32\CompatTelRunner.exe",
         "$env:SystemRoot\System32\wermgr.exe"
@@ -241,7 +239,7 @@ if (-not $Online) {
     Remove-NetFirewallRule -DisplayName "BudaShield_Block_Lateral_Ports_In" -ErrorAction SilentlyContinue
     New-NetFirewallRule -DisplayName "BudaShield_Block_Lateral_Ports_In" -Direction Inbound -Protocol TCP -LocalPort 135,139,445,3389,5985,5986 -Action Block -Profile Any | Out-Null
     Remove-NetFirewallRule -DisplayName "BudaShield_Block_Multicast_UDP" -ErrorAction SilentlyContinue
-    New-NetFirewallRule -DisplayName "BudaShield_Block_Multicast_UDP" -Direction Outbound -Protocol UDP -RemotePort 137,138,1900,5353,5355 -Action Block -Profile Any | Out-Null
+    New-NetFirewallRule -DisplayName "BudaShield_Block_Multicast_UDP" -Direction Outbound -Protocol UDP -RemotePort 137,138,5355 -Action Block -Profile Any | Out-Null # 1900/5355: 1900(SSDP) e 5353(mDNS) LIBERADOS p/ Chromecast/impressoras (v3.7)
 
     if ($StrictOutboundWhitelist) {
         # Cria regras essenciais de saída ANTES de ativar DefaultOutboundAction Block para não perder DNS/DHCP/HTTPS legítimo de navegadores e jogos em Program Files
@@ -259,10 +257,8 @@ if (-not $Online) {
         Set-NetFirewallProfile -Profile Domain,Public,Private -DefaultOutboundAction Block
     }
 
-    # Configura DNS Seguro (Cloudflare Malware Blocking 1.1.1.2 / Quad9 9.9.9.9) nas placas de rede ativas
-    Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {
-        Set-DnsClientServerAddress -InterfaceIndex $_.InterfaceIndex -ServerAddresses @("1.1.1.2", "9.9.9.9") -ErrorAction SilentlyContinue
-    }
+    # DNS INTOCADO (auditoria v3.7): nao forcamos Cloudflare/Quad9 — DNS de
+    # empresa/escola/provedor continua funcionando (nomes locais preservados).
 
     # Auditoria avançada via auditpol
     auditpol /set /subcategory:"Process Creation" /success:enable /failure:enable | Out-Null
