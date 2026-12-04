@@ -1,0 +1,54 @@
+name: Teste-I — .apbx com 7z.exe OFICIAL (diagnostico de empacotamento)
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-teste-7z-real.yml'
+      - 'teste-minimo/fontes-teste-i/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-teste-i:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Teste-I.apbx with REAL 7z.exe (same conf as Teste-C)
+        shell: pwsh
+        run: |
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          Write-Host "7z oficial: $seven"
+          & $seven --help | Select-Object -First 2
+          $stage = Join-Path $env:RUNNER_TEMP "teste-i"
+          New-Item -ItemType Directory -Path "$stage\Configuration" -Force | Out-Null
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.conf" "$stage\playbook.conf" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$stage\playbook.png" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\Configuration\main.yml" "$stage\Configuration\main.yml" -Force
+          $out = Join-Path $env:RUNNER_TEMP "Teste-I.apbx"
+          Push-Location $stage
+          & $seven a -t7z -mx=9 -mfb=273 -md=64m -p"malte" -mhe=on $out "playbook.conf" "playbook.png" "Configuration\main.yml"
+          Pop-Location
+          if (-not (Test-Path $out)) { throw "Teste-I.apbx nao foi gerado" }
+          Write-Host "Teste-I.apbx: $((Get-Item $out).Length) bytes (7z.exe oficial, -mhe=on, senha malte)"
+          "TESTE_I=$out" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Publish Teste-I to a diagnostic Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "teste-7z-oficial"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Teste-I.apbx: MESMO playbook.conf do Teste-C, mas empacotado com o 7z.exe OFICIAL (7z a -t7z -mx=9 -p malte -mhe=on), como os playbooks reais (Atlas/ReviOS/Chamber) sao montados. Diagnostico: se este abrir no AME Wizard e o Teste-C nao, o problema e o empacotador py7zr — e a esteira principal passa a usar 7z.exe."
+          $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
+          $notes | Set-Content -Path $notesFile -Encoding UTF8
+          gh release create $tag "$env:TESTE_I" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "Teste-I (7z oficial) — diagnostico" --notes-file $notesFile
