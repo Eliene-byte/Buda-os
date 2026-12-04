@@ -130,6 +130,15 @@ com ajuste de hardware novo:
 Sem perfil (falha de detecção), todos os módulos caem para o padrão
 conservador — nenhum ajuste pesado é forçado no escuro.
 
+**Nota de engenharia (CPUs 2 núcleos/4 threads, ex.: i5-4210U):** a
+afinidade de IRQ isola o **núcleo físico 0 inteiro** — com Hyper-Threading,
+a CPU 1 é a irmã lógica da CPU 0, então "tirar só da CPU 0" não isolaria
+nada. Num 2c/4t, as interrupções de GPU/rede passam às CPUs lógicas
+restantes (2–3): isso normalmente reduz stutter em jogos DX9/DX11, mas
+concentra trabalho em menos threads. Valide no **seu jogo principal**: se
+um núcleo específico saturar, rode `Reverter-Modulo-10.cmd`, compare o
+frametime no CapFrameX e fique com o melhor resultado **medido**.
+
 ## Auditoria e Correções (v3.5 — "Rígido")
 
 Auditoria pública dos conflitos corrigiu 100% dos achados:
