@@ -86,6 +86,10 @@ try {
 function Get-GpuArch($name, $vendor) {
     $n = $name.ToLower()
     if ($vendor -eq "NVIDIA") {
+        # Moveis antigos (notebooks pre-2016): Fermi NAO tem Vulkan; Kepler tem 1.1/1.2
+        if ($n -match "810m|820m|825m|710m|720m") { return @("Fermi GF1xx (movel, sem Vulkan)", "None") }
+        if ($n -match "730m|740m|750m|920m") { return @("Kepler GK (movel)", "Legacy") }
+        if ($n -match "830m|840m|850m|860m|870m|880m|930m|940m|950m|960m|970m|980m") { return @("Maxwell GM (movel)", "Current") }
         if ($n -match "rtx 50|rtx 40") { return @("Ada/Blackwell", "Current") }
         if ($n -match "rtx 30") { return @("Ampere", "Current") }
         if ($n -match "rtx 20|gtx 16") { return @("Turing", "Current") }
@@ -135,6 +139,9 @@ try {
     $ramGB = [math]::Round(((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB), 1)
 } catch {}
 $isNotebook = $chassis -in @(8, 9, 10, 11, 14, 30, 31, 32)
+$hasBattery = $false
+try { $hasBattery = [bool](Get-CimInstance Win32_Battery -ErrorAction Stop) } catch {}
+if ($hasBattery) { $isNotebook = $true }
 $hasIGpu = @($gpus | Where-Object { $_.integrated }).Count -gt 0
 $hasDGpu = @($gpus | Where-Object { -not $_.integrated }).Count -gt 0
 $hybrid = $isNotebook -and $hasIGpu -and $hasDGpu
@@ -173,9 +180,12 @@ if ("Net" -in $pciClasses) { $msiClasses += "Net" }
 $gpuPref = $hybrid
 $gpuPrefReason = if ($hybrid) { "Notebook hibrido (iGPU + dGPU): jogos forcados na GPU dedicada." } else { "Sem notebook hibrido: GpuPreference em massa nao aplicada (evita dGPU acordada em launchers/desktop)." }
 
-# 4) Ferramenta offline recomendada pela GPU mais forte
+# 4) Ferramenta offline recomendada: em hibrido, quem manda e a GPU DEDICADA
+# (e nela que o jogo renderiza — ex.: GeForce 820M Fermi nao tem Vulkan,
+# entao DXVK nao roda nela mesmo se a Intel integrada tiver Vulkan beta).
 $bestTier = "None"
-foreach ($g in $gpus) {
+$tierSource = if ($hasDGpu) { @($gpus | Where-Object { -not $_.integrated }) } else { $gpus }
+foreach ($g in $tierSource) {
     if ($g.vulkanTier -eq "Current") { $bestTier = "Current"; break }
     if ($g.vulkanTier -eq "Legacy") { $bestTier = "Legacy" }
 }
@@ -192,13 +202,15 @@ $profile = [ordered]@{
     generatedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     cpu = $cpuInfo
     gpus = $gpus
-    system = [ordered]@{ chassisType = $chassis; isNotebook = [bool]$isNotebook; hybridGraphics = [bool]$hybrid; ramGB = $ramGB }
+    system = [ordered]@{ chassisType = $chassis; isNotebook = [bool]$isNotebook; hasBattery = [bool]$hasBattery; hybridGraphics = [bool]$hybrid; ramGB = $ramGB }
     decisions = [ordered]@{
         "security.vbsHvciEnabled" = $vbsEnabled
         "security.vbsHvciReason" = $vbsReason
         "performance.msiModeEnabled" = ($msiClasses.Count -gt 0)
         "performance.msiModeClasses" = $msiClasses
         "performance.irqAffinityClasses" = $msiClasses
+        "performance.usbPowerSavingOff" = (-not $hasBattery)
+        "performance.usbPowerSavingReason" = $(if ($hasBattery) { "Notebook com bateria: economia USB MANTIDA (desligar drena a bateria e esquenta)." } else { "Desktop sem bateria: USB sem economia liberado (polling estavel)." })
         "performance.gpuPreferenceForGames" = [bool]$gpuPref
         "performance.gpuPreferenceReason" = $gpuPrefReason
         "recommendedOfflineTool" = $tool

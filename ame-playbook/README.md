@@ -72,6 +72,24 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Dry-Run Seguro antes de aplicar (v3.8)
+
+Antes de rodar o Playbook no PC real, simule sem alterar **nada**:
+baixe `Test-BudaProfiler.ps1` (nesta pasta / em `C:\BudaOS` após o Deploy),
+botão direito → **Executar com o PowerShell**. Ele usa a mesma lógica do
+Módulo 00, é somente leitura (não toca Registro/serviços/sistema) e salva
+**`simulacao-hardware.txt`** na Área de Trabalho com: hardware detectado
+(CPU/geração, GPUs, driver, Fermi×Kepler×Maxwell, Vulkan, bateria, RAM),
+quantos grupos de tweaks seriam aplicados×bloqueados para a sua máquina,
+os bloqueios automáticos (VBS/HVCI, MSI só GPU/rede, whitelist/AppLocker
+evitados, USB respeitando a bateria) e a ferramenta recomendada
+(Magpie × DXVK legado × DXVK atual).
+
+E a reversão ficou fiel: o `Restore-All-Defaults.ps1` lê os
+`Reverter-Modulo-*.cmd` — o log dinâmico com os valores originais
+daquela máquina (MSI, IRQ, USB, GpuPreference, ZeroPing, serviços) —
+e restaura exatamente o estado anterior.
+
 ## Modo Blindado — zero efeito colateral por padrão (v3.7)
 
 Após a auditoria de conflitos, tudo que podia "quebrar sem avisar" saiu do

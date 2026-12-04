@@ -103,7 +103,13 @@ foreach ($dev in $pci) {
     }
 }
 
-# 2. USB sem economia de energia (com backup)
+# 2. USB sem economia de energia (com backup) — SOMENTE sem bateria.
+# Em notebook, desligar a economia USB drena a bateria: o Profiler bloqueia.
+$usbAllowed = $true
+if ($hwProfile -and $hwProfile.decisions.'performance.usbPowerSavingOff' -eq $false) { $usbAllowed = $false }
+if (-not $hwProfile) { try { if (Get-CimInstance Win32_Battery -ErrorAction Stop) { $usbAllowed = $false } } catch {} }
+if (-not $usbAllowed) { Write-Host "  -> USB: economia de energia MANTIDA (notebook com bateria)." -ForegroundColor DarkGray }
+if ($usbAllowed) {
 Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
     Add-Points 1
     if ($_.PSPath -match "Device Parameters$") {
@@ -118,6 +124,7 @@ Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction Si
     }
 }
 
+}
 # 3. Perfil de GPU de alto desempenho por jogo — SOMENTE notebook hibrido
 # (decisao do Profiler; em desktop, forcaria a dGPU ate em launcher/2D).
 if (-not $gpuPrefAllowed) {
