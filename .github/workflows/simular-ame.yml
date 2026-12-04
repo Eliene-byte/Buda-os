@@ -27,24 +27,32 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: powershell
         run: |
-          $report = @("# Simulador AME — resultado do carregamento simulado", "")
-          # Baixa o .apbx COMPLETO publicado (v3.9) para simular o arquivo real do usuario
+          $reportFile = Join-Path $env:RUNNER_TEMP "sim-report.md"
+          "# Simulador AME — resultado do carregamento simulado" | Set-Content $reportFile -Encoding UTF8
+          "" | Add-Content $reportFile -Encoding UTF8
+          try { gh release download v3.9-ame-canonico --repo ${{ github.repository }} --pattern "*.apbx" --output (Join-Path $env:RUNNER_TEMP "full.apbx") } catch { "DOWNLOAD DO APBX COMPLETO FALHOU: $($_.Exception.Message)" | Add-Content $reportFile -Encoding UTF8 }
+          $alvos = @(Get-ChildItem "teste-minimo\*.apbx" -ErrorAction SilentlyContinue)
           $full = Join-Path $env:RUNNER_TEMP "full.apbx"
-          gh release download v3.9-ame-canonico --repo ${{ github.repository }} --pattern "*.apbx" --output $full
-          $alvos = @(Get-ChildItem "teste-minimo\*.apbx") + @(Get-Item $full)
+          if (Test-Path $full) { $alvos += Get-Item $full }
+          "Alvos: $($alvos.Count)" | Add-Content $reportFile -Encoding UTF8
           $falhas = 0
           foreach ($a in $alvos) {
-            $report += "## $($a.Name)"
-            $report += '```'
-            $saida = powershell -NoProfile -ExecutionPolicy Bypass -File "tools\AmeSimulator.ps1" -Apbx $a.FullName 2>&1 | ForEach-Object { "$_" }
-            $report += $saida
-            if ($LASTEXITCODE -ne 0) { $falhas++ }
-            $report += '```'
-            $report += ""
+            "" | Add-Content $reportFile -Encoding UTF8
+            "## $($a.Name)" | Add-Content $reportFile -Encoding UTF8
+            '```' | Add-Content $reportFile -Encoding UTF8
+            try {
+              $saida = powershell -NoProfile -ExecutionPolicy Bypass -File "tools\AmeSimulator.ps1" -Apbx $a.FullName 2>&1 | ForEach-Object { "$_" }
+              $saida | Add-Content $reportFile -Encoding UTF8
+              if ($LASTEXITCODE -ne 0) { $falhas++ }
+            } catch {
+              "EXCECAO AO SIMULAR: $($_.Exception.Message)" | Add-Content $reportFile -Encoding UTF8
+              $falhas++
+            }
+            '```' | Add-Content $reportFile -Encoding UTF8
           }
-          $report += "**Arquivos com erro no simulador: $falhas de $($alvos.Count)**"
-          $report -join "`n" | Set-Content (Join-Path $env:RUNNER_TEMP "sim-report.md") -Encoding UTF8
-          $report | ForEach-Object { Write-Host $_ }
+          "" | Add-Content $reportFile -Encoding UTF8
+          "**Arquivos com erro no simulador: $falhas de $($alvos.Count)**" | Add-Content $reportFile -Encoding UTF8
+          Get-Content $reportFile | ForEach-Object { Write-Host $_ }
 
       - name: Publicar relatorio do simulador como Issue
         if: always()
