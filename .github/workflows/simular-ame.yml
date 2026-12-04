@@ -36,7 +36,7 @@ jobs:
           foreach ($a in $alvos) {
             $report += "## $($a.Name)"
             $report += '```'
-            $saida = & "tools\AmeSimulator.ps1" -Apbx $a.FullName 2>&1 | ForEach-Object { "$_" }
+            $saida = powershell -NoProfile -ExecutionPolicy Bypass -File "tools\AmeSimulator.ps1" -Apbx $a.FullName 2>&1 | ForEach-Object { "$_" }
             $report += $saida
             if ($LASTEXITCODE -ne 0) { $falhas++ }
             $report += '```'
@@ -52,4 +52,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          gh issue create --repo ${{ github.repository }} --title "Simulador AME — relatorio de carregamento ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))" --body-file "$env:RUNNER_TEMP\sim-report.md"
+          $f = "$env:RUNNER_TEMP\sim-report.md"
+          if (-not (Test-Path $f)) { "Relatorio nao gerado (etapa anterior falhou)." | Set-Content $f -Encoding UTF8 }
+          gh issue create --repo ${{ github.repository }} --title "Simulador AME — relatorio de carregamento ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))" --body-file $f
