@@ -61,3 +61,31 @@ actions:
       timeout: 1800
       weight: 30
       option: buda-tools-terminal
+  - !powerShell:
+      command: '& C:\\BudaOS\\modules\\12-ZeroPing-LegacyPower.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 900
+      weight: 30
+      option: buda-zeroping
+  - !powerShell:
+      command: '& C:\\BudaOS\\modules\\11-OfflinePack-Installer.ps1 -Mode Latency'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-latency
+  - !powerShell:
+      command: '& C:\\BudaOS\\modules\\11-OfflinePack-Installer.ps1 -Mode Legacy'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-legacy
+  - !powerShell:
+      command: '& C:\\BudaOS\\modules\\11-OfflinePack-Installer.ps1 -Mode Stream'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-tools-stream

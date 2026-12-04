@@ -1,4 +1,4 @@
-name: Build BudaOS AME Playbook 170MB
+name: Build BudaOS AME Playbook Completo (ZeroPing + Legacy)
 
 on:
   push:
@@ -53,10 +53,82 @@ jobs:
           Get-Tool "M2Team/NanaZip" "7.0.1882.0" "NanaZip_*.msixbundle" "NanaZip.msixbundle"
           Get-Tool "TranslucentTB/TranslucentTB" "2026.4" "bundle.msixbundle" "TranslucentTB.msixbundle"
 
+          $baseMB = [math]::Round(((Get-ChildItem $pack -File | Measure-Object Length -Sum).Sum / 1MB), 1)
+          Write-Host "Base v3.2: $baseMB MiB — adicionando pacote ZeroPing/Legacy (teto +300 MiB)..."
+
+          function Get-Direct($url, $newName) {
+            Write-Host "Baixando direto $url..."
+            $out = Join-Path $dl $newName
+            Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
+            Copy-Item $out (Join-Path $pack $newName) -Force
+            Remove-Item $out -Force
+          }
+
+          # --- Zero Ping / Latencia (fontes oficiais) ---
+          Get-Tool "doitsujin/dxvk" "v3.2" "dxvk-3.2.tar.gz" "DXVK.tar.gz"
+          Get-Tool "doitsujin/dxvk" "v1.10.3" "dxvk-1.10.3.tar.gz" "DXVK-Legacy.tar.gz"
+          Get-Tool "Blinue/Magpie" "v0.13.0" "Magpie-v0.13.0-x64.zip" "Magpie-x64.zip"
+          Get-Tool "SpecialKO/SpecialK" "SK_26_10_10" "SpecialK.7z" "SpecialK.7z"
+          Get-Tool "spddl/GoInterruptPolicy" "v1.9.0" "GoInterruptPolicy.exe" "GoInterruptPolicy.exe"
+          Get-Tool "henrypp/memreduct" "v.3.5.2" "memreduct-*-setup.exe" "MemReduct-Setup.exe"
+          Get-Tool "angryip/ipscan" "3.12.2" "ipscan-*-win.exe" "AngryIPScanner.exe"
+          Get-Tool "pbatard/rufus" "v4.16" "rufus-4.16.exe" "Rufus.exe"
+          Get-Direct "https://bitsum.com/files/parkcontroldist64.exe" "ParkControl-Setup.exe"
+          Get-Direct "https://bitsum.com/files/processlassosetup64.exe" "ProcessLasso-Setup.exe"
+          # Sysinternals oficiais (Microsoft): diagnostico de latencia/rede
+          $sysDir = Join-Path $dl "sysinternals"
+          New-Item -ItemType Directory -Path $sysDir -Force | Out-Null
+          foreach ($t in @("ProcessExplorer","Autoruns","Procmon","RAMMap","TCPView")) {
+            $z = Join-Path $dl "$t.zip"
+            Invoke-WebRequest -Uri "https://download.sysinternals.com/files/$t.zip" -OutFile $z -UseBasicParsing
+            Expand-Archive -Path $z -DestinationPath $sysDir -Force
+            Remove-Item $z -Force
+          }
+          Compress-Archive -Path "$sysDir\*" -DestinationPath (Join-Path $pack "Sysinternals-Latency.zip") -Force
+
+          # --- Potencia Legado pre-2015 ---
+          Get-Direct "https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe" "DirectX-Redist-2010.exe"
+          Get-Tool "Rem0o/FanControl.Releases" "V287" "FanControl_*_net_4_8.zip" "FanControl.zip"
+          Get-Tool "PCSX2/pcsx2" "v2.9.210" "pcsx2-*-windows-x64-Qt.7z" "PCSX2-x64.7z"
+          Get-Tool "LizardByte/Sunshine" "v2026.1202.222431" "Sunshine-Windows-AMD64-installer.msi" "Sunshine-Installer.msi"
+
           $totalMB = [math]::Round(((Get-ChildItem $pack -File | Measure-Object Length -Sum).Sum / 1MB), 1)
           Write-Host "Pacote offline baixado: $totalMB MB"
           Get-ChildItem $pack -File | ForEach-Object { Write-Host " - $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" }
           "PACK_MB=$totalMB" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $extraMB = [math]::Round($totalMB - $baseMB, 1)
+          Write-Host "Acrecimo ZeroPing/Legacy: $extraMB MiB (teto do usuario: 300 MiB)"
+          "EXTRA_MB=$extraMB" | Out-File -FilePath $env:GITHUB_ENV -Append
+          if ($extraMB -gt 300) { throw "Acrecimo excedeu 300 MiB: $extraMB MiB" }
+
+      - name: Repack .tar.gz/.7z tools to ZIP (AME usa Expand-Archive)
+        shell: pwsh
+        run: |
+          $pack = "ame-playbook\Executables\BudaOS\Tools\OfflinePack"
+          python -m pip install --quiet py7zr
+          function Repack-TarGz($archive, $outZip) {
+            $tmp = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+            New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+            tar -xzf (Join-Path $pack $archive) -C $tmp
+            Compress-Archive -Path "$tmp\*" -DestinationPath (Join-Path $pack $outZip) -Force
+            Remove-Item (Join-Path $pack $archive) -Force
+            Remove-Item $tmp -Recurse -Force
+          }
+          function Repack-7z($archive, $outZip) {
+            $tmp = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+            New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+            python -c "import py7zr,sys; py7zr.SevenZipFile(sys.argv[1],'r').extractall(sys.argv[2])" (Join-Path $pack $archive) $tmp
+            Compress-Archive -Path "$tmp\*" -DestinationPath (Join-Path $pack $outZip) -Force
+            Remove-Item (Join-Path $pack $archive) -Force
+            Remove-Item $tmp -Recurse -Force
+          }
+          Repack-TarGz "DXVK.tar.gz" "DXVK.zip"
+          Repack-TarGz "DXVK-Legacy.tar.gz" "DXVK-Legacy.zip"
+          Repack-7z "SpecialK.7z" "SpecialK.zip"
+          Repack-7z "PCSX2-x64.7z" "PCSX2-x64.zip"
+          $totalMB = [math]::Round(((Get-ChildItem $pack -File | Measure-Object Length -Sum).Sum / 1MB), 1)
+          Write-Host "Pacote offline final (apos repack): $totalMB MiB"
+          Get-ChildItem $pack -File | Sort-Object Length -Descending | ForEach-Object { Write-Host " - $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" }
 
       - name: Build .apbx (7z AES, senha malte)
         shell: pwsh
@@ -73,7 +145,7 @@ jobs:
       - name: Upload .apbx as Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BudaOS-10-Nirvana-AME-Playbook-170MB
+          name: BudaOS-10-Nirvana-AME-Playbook-Completo-ZeroPing-Legacy
           path: ${{ env.APBX_PATH }}
           compression-level: 0
 
@@ -82,10 +154,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $tag = "v3.2-ame-170mb"
+          $tag = "v3.3-ame-zeroping-legacy"
           gh release view $tag --repo ${{ github.repository }} 2>$null
           if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
-          $notes = "Playbook COMPLETO do BudaOS para AME Wizard (Windows 10 22H2/LTSC x64), agora com pacote offline de ferramentas gamer embutido.`n`n- Tamanho do .apbx: $env:APBX_MB MB (pacote de ferramentas: $env:PACK_MB MB)`n- SHA-256: $env:APBX_SHA`n- Inclui: CapFrameX, LibreHardwareMonitor, NVIDIA Profile Inspector, 7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal, NanaZip e TranslucentTB (selecionaveis no AME).`n- Motor UltraGamer 5000+, BudaAI Cooling para notebooks, timer de 0.500 ms e Fortaleza BudaShield Zero-Trust.`n`nBaixe o arquivo .apbx abaixo e arraste para o AME Wizard."
+          $notes = "Playbook COMPLETO do BudaOS para AME Wizard (Windows 10 22H2/LTSC x64) — edicao ZeroPing & Potencia Legado para PCs pre-2015.`n`n- Tamanho do .apbx: $env:APBX_MB MB (ferramentas offline: $env:PACK_MB MB; acrecimo desta edicao: $env:EXTRA_MB MB, teto de 300 MB respeitado)`n- SHA-256: $env:APBX_SHA`n- Base: CapFrameX, LibreHardwareMonitor, NVIDIA Profile Inspector, 7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal, NanaZip, TranslucentTB.`n- ZeroPing/Latencia: modulo proprio reversivel (fim do Nagle/delayed-ACK por placa, sem economia de energia na NIC), DXVK atual + legado, Magpie (upscaling), Special K, GoInterruptPolicy, Mem Reduct, Sysinternals (TCPView/Procmon/RAMMap), Angry IP Scanner, ParkControl e Process Lasso.`n- Potencia Legado: DirectX jun/2010 oficial, FanControl, PCSX2 e Sunshine (streaming LAN de poucos ms).`n- Transparencia: nenhum software faz ping zero na internet; removemos as fontes LOCAIS de latencia. DXVK/Special K sao apenas extraidos (nunca injetados automaticamente — anti-cheat).`n- Motor UltraGamer 5000+, BudaAI Cooling, timer de 0.500 ms e Fortaleza BudaShield Zero-Trust (Defender mantido).`n`nBaixe o .apbx abaixo e arraste para o AME Wizard."
           $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
           $notes | Set-Content -Path $notesFile -Encoding UTF8
-          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana — Playbook AME Completo ~170MB (v3.2)" --notes-file $notesFile
+          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana — Playbook AME ZeroPing & Legado (v3.3)" --notes-file $notesFile

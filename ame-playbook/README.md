@@ -72,6 +72,27 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Edição ZeroPing & Potência Legado (v3.3, +até 300 MB)
+
+A Release `v3.3-ame-zeroping-legacy` soma ao pacote de 170 MB um acréscimo
+medido e limitado a **300 MB** para quem busca latência mínima e potência
+extrema em PCs **anteriores a 2015**:
+
+- **ZeroPing (módulo 12, próprio e reversível):** fim do algoritmo de
+  Nagle/delayed-ACK por placa de rede, NIC sem economia de energia e sem
+  throttling de rede do Windows — com `Reverter-Modulo-12.cmd`. Transparência:
+  *ping zero na internet não existe*; removemos as fontes **locais** de
+  latência. Cabo Ethernet continua sendo o maior ganho real.
+- **Latência/FPS:** DXVK atual + **DXVK 1.10.3 legado** (GPUs Vulkan antigas),
+  Magpie (upscaling para GPU fraca), Special K, GoInterruptPolicy (afinidade
+  de IRQ), Sysinternals oficiais (TCPView/Procmon/RAMMap), Angry IP Scanner,
+  Mem Reduct, **ParkControl + Process Lasso** (fim do core parking).
+  DXVK/Special K são só extraídos — nunca injetados (anti-cheat).
+- **Legado:** DirectX End-User Runtime jun/2010 oficial da Microsoft
+  (jogos antigos), FanControl e PCSX2.
+- **Streaming LAN:** Sunshine — jogue do PC antigo para TV/celular com
+  latência de poucos milissegundos na rede local.
+
 ## Pacote Completo de ~170 MB (v3.2)
 
 A Release `v3.2-ame-170mb` traz o `.apbx` completo com as ferramentas gamer
