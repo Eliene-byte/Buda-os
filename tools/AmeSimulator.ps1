@@ -108,7 +108,7 @@ else {
                 $textNode = $opt.SelectSingleNode('Text')
                 $optName = if ($nameNode) { $nameNode.InnerText } else { '' }
                 if ($tag -notin $allowedOpt) { Bad "$($page.Name): opcao desconhecida <$tag>"; continue }
-                if (-not $textNode -or -not $nameNode) { Bad "$($page.Name)/$tag: opcao sem <Text> ou <Name>" }
+                if (-not $textNode -or -not $nameNode) { Bad "$($page.Name)/${tag}: opcao sem <Text> ou <Name>" }
                 if ($tag -eq 'CheckboxOption') {
                     $ic = $opt.GetAttribute('IsChecked')
                     if ($ic -and $ic -notin @('true','false')) { Bad "CheckboxOption ${optName}: IsChecked invalido '$ic'" }
