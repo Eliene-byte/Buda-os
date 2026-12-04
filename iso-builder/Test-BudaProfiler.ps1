@@ -136,7 +136,7 @@ $bloqueados += "Impressora/Bluetooth/Busca desligados (automaticos/sob demanda â
 Say ""
 Say "[HARDWARE DETECTADO]" "White"
 Say "  CPU ............: $cpuName"
-Say "  Fabricante .....: $cpuVendor | Geracao: $(if ($cpuVendor -eq 'Intel') { "$cpuGen`a" } elseif ($cpuVendor -eq 'AMD') { "Zen $zenGen" } else { 'n/d' }) | Nucleos: $cores | Threads: $threads | SLAT: $slat"
+Say "  Fabricante .....: $cpuVendor | Geracao: $(if ($cpuVendor -eq 'Intel') { "$cpuGen" } elseif ($cpuVendor -eq 'AMD') { "Zen $zenGen" } else { 'n/d' }) | Nucleos: $cores | Threads: $threads | SLAT: $slat"
 foreach ($g in $gpus) {
     Say "  GPU $(if ($g.Integrated) { 'integrada' } else { 'DEDICADA ' }): $($g.Name)"
     Say "      Fabricante: $($g.Vendor) | Driver: $($g.Driver) | Arquitetura: $($g.Arch) | Vulkan: $($g.Tier)"
