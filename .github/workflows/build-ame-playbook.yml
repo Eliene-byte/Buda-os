@@ -59,9 +59,20 @@ jobs:
           function Get-Direct($url, $newName) {
             Write-Host "Baixando direto $url..."
             $out = Join-Path $dl $newName
-            Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
-            Copy-Item $out (Join-Path $pack $newName) -Force
-            Remove-Item $out -Force
+            $headers = @{ "User-Agent" = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BudaOS-Playbook" }
+            try {
+              Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing -Headers $headers -ErrorAction Stop
+            } catch {
+              Write-Host "  [Fallback curl] $($_.Exception.Message)"
+              curl.exe -L --fail --retry 2 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o $out $url
+            }
+            if ((Test-Path $out) -and ((Get-Item $out).Length -gt 10KB)) {
+              Copy-Item $out (Join-Path $pack $newName) -Force
+              Remove-Item $out -Force
+            } else {
+              Write-Host "  [AVISO] Download direto falhou (seguindo sem ele): $newName"
+              "AVISO: ferramenta opcional ausente: $newName ($url)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            }
           }
 
           # --- Zero Ping / Latencia (fontes oficiais) ---
@@ -80,9 +91,11 @@ jobs:
           New-Item -ItemType Directory -Path $sysDir -Force | Out-Null
           foreach ($t in @("ProcessExplorer","Autoruns","Procmon","RAMMap","TCPView")) {
             $z = Join-Path $dl "$t.zip"
-            Invoke-WebRequest -Uri "https://download.sysinternals.com/files/$t.zip" -OutFile $z -UseBasicParsing
-            Expand-Archive -Path $z -DestinationPath $sysDir -Force
-            Remove-Item $z -Force
+            try {
+              Invoke-WebRequest -Uri "https://download.sysinternals.com/files/$t.zip" -OutFile $z -UseBasicParsing -Headers @{ "User-Agent" = "Mozilla/5.0 BudaOS-Playbook" } -ErrorAction Stop
+              Expand-Archive -Path $z -DestinationPath $sysDir -Force
+              Remove-Item $z -Force
+            } catch { Write-Host "  [AVISO] Sysinternals $t indisponivel: $($_.Exception.Message)" }
           }
           Compress-Archive -Path "$sysDir\*" -DestinationPath (Join-Path $pack "Sysinternals-Latency.zip") -Force
 
