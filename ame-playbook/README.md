@@ -26,6 +26,32 @@ abre o AME Wizard, arrasta o arquivo `.apbx` e ele faz **tudo** automaticamente.
 | Reversao | Limitada | Ponto de restauracao + `C:\BudaOS\reverts\` com scripts individuais |
 | Auditoria | Nenhuma | Relatorio em `C:\BudaOS\BudaOS-Audit-Report.txt` + log em `C:\BudaOS\Logs\AME-Deploy.log` |
 
+## Tecnologia de ponta (v3.1)
+
+### Motor UltraGamer 5000+
+Motor orientado por dados (`modules/10-UltraGamer-Engine.ps1`) que a cada execucao
+aplica microajustes seguros **por dispositivo real detectado** (MSI Mode em
+GPU/NVMe/rede/USB, energia USB sem economia para polling de 1000–8000 Hz,
+`GpuPreference=2` para cada jogo instalado encontrado) e audita milhares de
+pontos reais da maquina (servicos, AppX, tarefas, dispositivos PnP, recursos
+opcionais e cada valor do Registro de servicos). A contagem verdadeira de cada
+execucao fica em `C:\BudaOS\Logs\UltraGamer-Report.txt`.
+
+### BudaAI Cooling (IA termica para notebooks)
+Binario nativo de poucos KB (`native/BudaAICooler.cs` → `BudaAICooler.exe`) que:
+amostra CPU/temperatura a cada 2 s, usa media movel exponencial + inclinacao de
+tendencia para **prever** o pico termico, e ajusta com histerese (estilo PID)
+o teto de CPU, o modo boost e a politica de resfriamento ativa (ventoinha
+primeiro) via `powercfg`. Sem sensor ACPI, usa um proxy termico por carga
+sustentada. Log em `C:\BudaOS\Logs\AICooling.log`, tarefa `BudaAI-CoolingEngine`.
+
+### Sobre o ganho de FPS
+O conjunto (debloat + timer de 0,5 ms + MSI Mode + perfis por jogo + IA termica
+anti-throttling) **mira ate +75% em cenarios limitados por CPU, bloatware e
+throttling termico**. Em jogos limitados pela GPU o ganho e menor. Nenhum numero
+e garantido em todo hardware — e nenhum ajuste remove o Defender ou desliga
+mitigacoes de CPU, ao contrario de playbooks que trocam seguranca por FPS.
+
 ## Estrutura
 
 ```

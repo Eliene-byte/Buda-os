@@ -1,0 +1,120 @@
+// BudaAI Cooling Engine - BudaOS 10 (binario nativo de poucos KB)
+// Algoritmo adaptativo de resfriamento para notebooks:
+//  - Amostra carga de CPU e temperatura ACPI (quando o sensor existe)
+//  - Media movel exponencial (EMA) + inclinacao de tendencia (previsao)
+//  - Controlador com histerese estilo PID que ajusta, via powercfg:
+//      * Teto de CPU (PROCTHROTTLEMAX) e piso (PROCTHROTTLEMIN)
+//      * Modo Boost (PERFBOOSTMODE) e Politica de Resfriamento (SYSCOOLPOL=ativa)
+//  - Sem sensor de temperatura, usa um proxy termico baseado em carga sustentada.
+// Objetivo: ventoinha agindo ANTES do pico termico, sem throttling brusco no jogo.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Management;
+using System.Threading;
+
+internal static class BudaAICooler
+{
+    private static readonly string LogPath = @"C:\BudaOS\Logs\AICooling.log";
+    private static int _lastMax = -1, _lastBoost = -1, _lastAppliedTick = 0;
+
+    private static double ReadCpuPercent(PerformanceCounter cpu)
+    {
+        try { return Math.Max(0, Math.Min(100, cpu.NextValue())); }
+        catch { return 0; }
+    }
+
+    // Temperatura ACPI em Celsius, ou -1 quando o notebook nao expoe o sensor.
+    private static double ReadTemperatureC()
+    {
+        try
+        {
+            using (var searcher = new ManagementObjectSearcher(@"root\WMI",
+                "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
+            {
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    double deciKelvin = Convert.ToDouble(obj["CurrentTemperature"]);
+                    if (deciKelvin > 0) return (deciKelvin / 10.0) - 273.15;
+                }
+            }
+        }
+        catch { /* sensor indisponivel: usa proxy por carga */ }
+        return -1;
+    }
+
+    private static void PowerCfg(string setting, int value)
+    {
+        foreach (string mode in new[] { "setacvalueindex", "setdcvalueindex" })
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("powercfg",
+                    "/" + mode + " SCHEME_CURRENT SUB_PROCESSOR " + setting + " " + value)
+                { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(3000);
+            }
+            catch { }
+        }
+    }
+
+    private static void Apply(int maxCpu, int boost, string reason, double temp, double load)
+    {
+        int now = Environment.TickCount;
+        if (maxCpu == _lastMax && boost == _lastBoost) return;
+        if (now - _lastAppliedTick < 5000) return; // histerese: no maximo 1 ajuste/5s
+        _lastMax = maxCpu; _lastBoost = boost; _lastAppliedTick = now;
+
+        PowerCfg("PROCTHROTTLEMAX", maxCpu);
+        PowerCfg("PROCTHROTTLEMIN", maxCpu >= 95 ? 20 : 5);
+        PowerCfg("PERFBOOSTMODE", boost);
+        PowerCfg("SYSCOOLPOL", 1); // ativa: ventoinha primeiro, clock depois
+        try
+        {
+            Process.Start(new ProcessStartInfo("powercfg", "/setactive SCHEME_CURRENT")
+            { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(3000);
+            Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
+            if (File.Exists(LogPath) && new FileInfo(LogPath).Length > 1048576)
+                File.Move(LogPath, LogPath + ".old");
+            File.AppendAllText(LogPath, string.Format(
+                "{0:yyyy-MM-dd HH:mm:ss} temp={1:F1}C carga={2:F0}% -> tetoCPU={3}% boost={4} ({5})\r\n",
+                DateTime.Now, temp, load, maxCpu, boost, reason));
+        }
+        catch { }
+    }
+
+    private static int Main()
+    {
+        using (var cpu = new PerformanceCounter("Processor", "% Processor Time", "_Total"))
+        {
+            cpu.NextValue();
+            double emaLoad = 0, prevEma = 0, proxyTemp = 55;
+            bool first = true;
+
+            while (true)
+            {
+                Thread.Sleep(2000);
+                double load = ReadCpuPercent(cpu);
+                double sensor = ReadTemperatureC();
+
+                emaLoad = first ? load : (0.25 * load) + (0.75 * emaLoad);
+                double slope = emaLoad - prevEma; // tendencia: subindo ou descendo
+                prevEma = emaLoad;
+                first = false;
+
+                // Proxy termico: sobe com carga sustentada, desce em repouso.
+                proxyTemp += emaLoad > 70 ? 0.45 : (emaLoad < 30 ? -0.35 : 0.05);
+                proxyTemp = Math.Max(45, Math.Min(95, proxyTemp));
+                double temp = sensor > 0 ? sensor : proxyTemp;
+
+                // Controlador adaptativo com previsao por tendencia.
+                double predicted = temp + Math.Max(0, slope) * 1.5;
+                if (predicted >= 90)      Apply(70, 0, "critico: protegendo o hardware", temp, emaLoad);
+                else if (predicted >= 82) Apply(85, 1, "quente: reduzindo antes do throttle", temp, emaLoad);
+                else if (predicted >= 72) Apply(95, 2, "morno: boost agressivo com ventoinha ativa", temp, emaLoad);
+                else if (emaLoad >= 50)   Apply(100, 2, "jogo/carga alta e frio: desempenho maximo", temp, emaLoad);
+                else if (emaLoad <= 18)   Apply(85, 0, "repouso: silencio e economia de bateria", temp, emaLoad);
+                else                      Apply(99, 2, "uso normal equilibrado", temp, emaLoad);
+            }
+        }
+    }
+}

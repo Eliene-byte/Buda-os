@@ -26,3 +26,17 @@ actions:
       command: 'compact.exe /CompactOS:always'
       weight: 20
       option: buda-compactos
+  - !powerShell:
+      command: '& C:\BudaOS\modules\10-UltraGamer-Engine.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 30
+      option: buda-ultra
+  - !powerShell:
+      command: '& C:\BudaOS\modules\09-AI-Thermal-Engine.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 900
+      weight: 30
+      option: buda-aicooling

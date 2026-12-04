@@ -54,14 +54,15 @@ Write-Host "[3/7] Removendo bloatware, telemetria e protocolos legados..." -Fore
 $debloat = Join-Path $TargetRoot "modules\01-Debloat-Offline.ps1"
 if (Test-Path $debloat) { & $debloat -Online -KeepStoreAndXbox $KeepStoreAndXbox }
 
-# 4. Compila os 3 binarios nativos C# com o csc.exe do proprio Windows
-Write-Host "[4/7] Compilando BudaTimerService, BudaMemCleaner e BudaLatencyProbe..." -ForegroundColor Yellow
+# 4. Compila os binarios nativos C# com o csc.exe do proprio Windows (poucos KB cada)
+Write-Host "[4/7] Compilando BudaTimerService, BudaMemCleaner, BudaLatencyProbe e BudaAICooler..." -ForegroundColor Yellow
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $timerExe = Join-Path $TargetRoot "Bin\BudaTimerService.exe"
 if (Test-Path $csc) {
     & $csc /target:exe /optimize+ /out:$timerExe (Join-Path $TargetRoot "native\BudaTimerService.cs") | Out-Null
     & $csc /target:exe /optimize+ /out:"$(Join-Path $TargetRoot 'Bin\BudaMemCleaner.exe')" (Join-Path $TargetRoot "native\BudaMemCleaner.cs") | Out-Null
     & $csc /target:exe /optimize+ /out:"$(Join-Path $TargetRoot 'Bin\BudaLatencyProbe.exe')" (Join-Path $TargetRoot "native\BudaLatencyProbe.cs") | Out-Null
+    & $csc /target:exe /optimize+ /out:"$(Join-Path $TargetRoot 'Bin\BudaAICooler.exe')" (Join-Path $TargetRoot "native\BudaAICooler.cs") | Out-Null
     if (Test-Path $timerExe) {
         Stop-Service -Name "BudaTimerSvc" -Force -ErrorAction SilentlyContinue
         sc.exe delete "BudaTimerSvc" 2>&1 | Out-Null
