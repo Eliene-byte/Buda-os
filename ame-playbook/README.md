@@ -72,6 +72,24 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Debloat Extremo estilo Atom (v3.4)
+
+Nova página no AME — **"Remoção pesada estilo Atom"** — com o Módulo 13:
+
+- **Apps extremos (marcado):** Fotos, Paint 3D, Calculadora UWP, ScreenSketch,
+  OneDrive Sync e patrocinados restantes — removidos dos usuários **e dos
+  pacotes provisionados** (não voltam para perfis novos), mais Capabilities,
+  PowerShell v2 legado e tarefas consumidoras extras. Reinstala pela Store.
+- **Serviços consumidores (marcado):** SysMain, Busca do Windows, telemetria,
+  sensores, fax, cartão inteligente e cia desativados — com backup do estado
+  original e `C:\BudaOS\Revert\Reverter-Modulo-13-Services.cmd`.
+- **Edge + OneDrive completos (opcional, desmarcado):** desinstala os dois,
+  desliga os serviços de update do Edge e **preserva o WebView2 Runtime**
+  (apps dependem dele).
+
+Diferente de playbooks que apagam o Defender, o BudaOS **mantém a Fortaleza
+BudaShield**: a remoção é pesada no bloat, zero na segurança.
+
 ## Edição ZeroPing & Potência Legado (v3.3, +até 300 MB)
 
 A Release `v3.3-ame-zeroping-legacy` soma ao pacote de 170 MB um acréscimo

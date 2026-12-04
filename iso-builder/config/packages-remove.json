@@ -136,5 +136,33 @@
     "\\Microsoft\\Windows\\Shell\\FamilySafetyRefreshTask",
     "\\Microsoft\\Windows\\Windows Error Reporting\\QueueReporting",
     "\\Microsoft\\XblGameSave\\XblGameSaveTask"
+  ],
+  "appxExtremeRemove": [
+    "Microsoft.Windows.Photos",
+    "Microsoft.MSPaint",
+    "Microsoft.ScreenSketch",
+    "Microsoft.WindowsCalculator",
+    "Microsoft.OneDriveSync",
+    "Microsoft.Windows.DevHome",
+    "Microsoft.StartExperiences"
+  ],
+  "capabilitiesExtremeRemove": [
+    "Microsoft.Windows.MSPaint~~~~0.0.1.0",
+    "Microsoft.Windows.MediaPlayer~~~~0.0.1.0",
+    "App.StepsRecorder~~~~0.0.1.0",
+    "Microsoft.Windows.Fax.Scan~~~~0.0.1.0"
+  ],
+  "optionalFeaturesExtremeDisable": [
+    "MicrosoftWindowsPowerShellV2Root",
+    "MicrosoftWindowsPowerShellV2"
+  ],
+  "scheduledTasksExtremeDisable": [
+    "\\Microsoft\\Windows\\NetTrace\\GatherNetworkInfo",
+    "\\Microsoft\\Windows\\PI\\Sqm-Tasks",
+    "\\Microsoft\\Windows\\Diagnosis\\Scheduled",
+    "\\Microsoft\\Windows\\DiskFootprint\\Diagnostics",
+    "\\Microsoft\\Windows\\FileHistory\\File History (maintenance mode)",
+    "\\Microsoft\\Windows\\Location\\WindowsActionDialog",
+    "\\Microsoft\\Windows\\Windows Media Sharing\\UpdateLibrary"
   ]
 }
