@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Baixa Automaticamente a ISO Oficial do Windows 10 direto da Microsoft e Injeta o BudaOS Completo!
 .DESCRIPTION

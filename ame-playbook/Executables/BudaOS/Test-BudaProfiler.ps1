@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Test-BudaProfiler.ps1 — SIMULACAO SEGURA (DRY-RUN) do BudaOS
 .DESCRIPTION

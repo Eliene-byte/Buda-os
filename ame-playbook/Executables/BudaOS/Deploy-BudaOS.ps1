@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     BudaOS 10 — Implantador principal do Playbook AME Wizard.
 .DESCRIPTION

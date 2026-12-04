@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 07 — Instalador Pós-Formatação de Runtimes de Jogos & Utilitários Auditados
 .DESCRIPTION

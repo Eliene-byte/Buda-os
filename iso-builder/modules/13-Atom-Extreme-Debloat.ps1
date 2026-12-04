@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 13 — Debloat Extremo estilo Atom (remocao pesada de consumidores)
 .DESCRIPTION

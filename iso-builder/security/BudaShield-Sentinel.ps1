@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     BudaShield Sentinel — Monitor Forense Zero-Trust, Integridade SHA-256, USB Guard e Kill-Switch de Emergência.
 .DESCRIPTION

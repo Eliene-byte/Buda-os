@@ -1,4 +1,4 @@
-{
+﻿{
   "schemaVersion": "2.0.0",
   "description": "Matriz de Serviços Auditada do BudaOS 10 Nirvana + BudaShield Fortress. Ao contrário do AtomOS que desativa serviços de segurança às cegas, o BudaOS protege serviços criptográficos/Zero-Trust e desativa 100% da telemetria, descoberta lateral insegura e bloatware.",
   "disabledTelemetryAndBloat": [

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Revert Script 04 — Reativa Impressoras (Print Spooler), Bluetooth ou Windows Search sob demanda
 #>

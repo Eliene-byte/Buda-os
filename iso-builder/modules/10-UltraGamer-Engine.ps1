@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 10 — Motor UltraGamer (Microajustes Dinamicos com Backup Total)
 .DESCRIPTION

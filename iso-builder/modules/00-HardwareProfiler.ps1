@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 00 — Hardware Profiler (o "cerebro" decisorio do BudaOS)
 .DESCRIPTION

@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // BudaOS 10 Nirvana — BudaTimerService.cs
 // Serviço Nativo Windows Ultra-Leve (< 0.8 MB RAM, 0.00% CPU)
 // Mantém o Kernel System Timer cravado em 0.500 ms (5000 * 100ns)

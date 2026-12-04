@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 06 — Debloat + Zero-Trust de Navegadores (Brave/Chrome/Edge/Firefox), Menu de Contexto e Cleaner Forense
 .DESCRIPTION

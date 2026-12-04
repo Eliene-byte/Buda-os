@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Revert Script 02 — Modo Manutenção Temporário AppLocker (AuditOnly)
 .DESCRIPTION

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 04 — Finalizador Pós-Instalação BudaOS 10 Nirvana + BudaShield Fortress (v2.0 Ultra)
 .DESCRIPTION

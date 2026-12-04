@@ -1,4 +1,4 @@
-{
+﻿{
   "schemaVersion": "2.0.0",
   "targetBuild": "Windows 10 22H2 (19045) / IoT Enterprise LTSC (19044)",
   "philosophy": "Remover 100% do bloatware, telemetria, anúncios e superfícies de ataque legadas SEM quebrar Windows Store opcional, DirectX 12, Anti-Cheats nem o motor kernel do BudaShield (Defender Core/Exploit Guard/WDAC).",

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Construtor Mestre de ISO — BudaOS 10 Suite v2.0 + BudaShield Zero-Trust Fortress
 .DESCRIPTION

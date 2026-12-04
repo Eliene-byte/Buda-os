@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 09 — BudaAI Cooling Engine (Resfriamento Inteligente para Notebooks)
 .DESCRIPTION

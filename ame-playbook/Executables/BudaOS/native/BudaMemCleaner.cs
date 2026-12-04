@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // BudaOS 10 Nirvana — BudaMemCleaner.cs
 // Purgador Nativo de Memória Standby & Modified Page List (Zero Stutter)
 // Usa NtSetSystemInformation direto no ntdll.dll (Superior ao ISLC / EmptyStandbyList,

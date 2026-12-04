@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 01 — BudaOS 10 Nirvana Debloat Cirúrgico (Offline WIM & Online Live)
 .DESCRIPTION

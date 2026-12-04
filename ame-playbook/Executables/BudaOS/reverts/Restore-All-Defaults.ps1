@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Restauracao Mestra do BudaOS — reverte 100% do que foi aplicado NESTA maquina.
 .DESCRIPTION

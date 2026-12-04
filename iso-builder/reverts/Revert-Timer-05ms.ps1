@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Revert Script 03 — Desativa ou Reativa o Serviço BudaTimerSvc (0.500 ms)
 #>

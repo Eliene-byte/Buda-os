@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Revert Script 01 — Alterna Firewall Outbound entre Strict Whitelist e Standard Hardened
 .DESCRIPTION

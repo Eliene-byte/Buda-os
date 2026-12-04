@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // BudaOS 10 Nirvana — BudaLatencyProbe.cs
 // Medidor Nativo de Determinismo do Kernel Timer & Jitter de Escalonamento
 // Usa QueryPerformanceCounter (QPC) + NtDelayExecution para medir latência real

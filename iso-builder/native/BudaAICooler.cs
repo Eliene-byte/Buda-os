@@ -1,4 +1,4 @@
-// BudaAI Cooling Engine - BudaOS 10 (binario nativo de poucos KB)
+﻿// BudaAI Cooling Engine - BudaOS 10 (binario nativo de poucos KB)
 // Algoritmo adaptativo de resfriamento para notebooks:
 //  - Amostra carga de CPU e temperatura ACPI (quando o sensor existe)
 //  - Media movel exponencial (EMA) + inclinacao de tendencia (previsao)

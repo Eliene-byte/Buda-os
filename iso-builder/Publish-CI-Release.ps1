@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Pipeline CI Cloud — Baixa Windows 10 Oficial, Injeta BudaOS + 5 Wallpapers e Publica Release!
 #>

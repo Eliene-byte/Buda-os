@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 05 — GPU Deep Tuning (NVIDIA / AMD / Intel) + Separação de Afinidade IRQ por Núcleo de CPU
 .DESCRIPTION

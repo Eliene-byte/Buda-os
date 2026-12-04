@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 11 — Pacote Offline Completo BudaOS (ferramentas embutidas no .apbx)
 .DESCRIPTION

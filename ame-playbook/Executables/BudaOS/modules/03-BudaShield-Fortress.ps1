@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 03 — BudaShield Zero-Trust Fortress (Isolamento Máximo Permanente 100% Ativo)
 .DESCRIPTION

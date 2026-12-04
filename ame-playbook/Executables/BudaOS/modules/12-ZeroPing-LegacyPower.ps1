@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Modulo 12 — ZeroPing & Legacy Power (PCs pre-2015)
 .DESCRIPTION

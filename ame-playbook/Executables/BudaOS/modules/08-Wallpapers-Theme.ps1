@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 08 — Coleção Oficial de 5 Wallpapers BudaOS + Tema Minimalista OLED Zero-Lag
 .DESCRIPTION

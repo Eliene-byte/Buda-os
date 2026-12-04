@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Módulo 02 — BudaOS 10 Nirvana Performance Engine (Superando o AtomOS 10 Ultimate)
 .DESCRIPTION
