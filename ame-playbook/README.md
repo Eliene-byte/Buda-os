@@ -1,3 +1,5 @@
+<img src="logo-buda-source.png" width="180" alt="Logo BudaOS — Buda dourado com órbita atômica" />
+
 # BudaOS 10 Nirvana — Playbook para AME Wizard
 
 Playbook completo do BudaOS para o **AME Wizard** (Windows 10 22H2 19045 / LTSC 19044, x64).

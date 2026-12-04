@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "ame-playbook"
 OUT = SRC / "BudaOS-10-Nirvana-AME.apbx"
 
-EXCLUDE_NAMES = {"README.md", "SHA256SUMS.txt", OUT.name}
+EXCLUDE_NAMES = {"README.md", "SHA256SUMS.txt", "logo-buda-source.png", OUT.name}
 EXCLUDE_DIRS = {"__pycache__"}
 
 
