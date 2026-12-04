@@ -73,10 +73,24 @@ export const BUDA_WALLPAPERS: BudaWallpaper[] = [
 ];
 
 export const MASTER_ISO_RELEASE = {
-  filename: 'BudaOS-10-Master-AllInOne.iso',
-  url: './isos/BudaOS-10-Master-AllInOne.iso',
-  sizeFormatted: '2.01 MB (Suite OEM + 4 Edições + 5 Wallpapers)',
-  sha256: '3d5a4a9bfb1decb098f1090d6c5606ae4e945fa32930cc7954b6e3d4b7870f8b',
+  filename: 'BudaOS_10_Nirvana_Win10_x64.iso',
+  url: 'https://github.com/Eliene-byte/Buda-os/releases/tag/v2.0-win10-bootable',
+  sizeFormatted: '3.2 GB — ISO Completa e Bootável do Windows 10 Pro x64 + BudaOS (UEFI + Legacy BIOS)',
+  sha256: '2fcc7357d7171190fa0a4039d91a3c4cdfcb80d3a409152537c3e05be2d932d1',
+  parts: [
+    {
+      name: 'Parte 1 de 2 (.iso.001)',
+      url: 'https://github.com/Eliene-byte/Buda-os/releases/download/v2.0-win10-bootable/BudaOS_10_Nirvana_Win10_x64.iso.001',
+    },
+    {
+      name: 'Parte 2 de 2 (.iso.002)',
+      url: 'https://github.com/Eliene-byte/Buda-os/releases/download/v2.0-win10-bootable/BudaOS_10_Nirvana_Win10_x64.iso.002',
+    },
+    {
+      name: 'JUNTAR-PARTES-EM-ISO-UNICA.cmd (reconstrói a ISO com 2 cliques)',
+      url: 'https://github.com/Eliene-byte/Buda-os/releases/download/v2.0-win10-bootable/JUNTAR-PARTES-EM-ISO-UNICA.cmd',
+    },
+  ],
 };
 
 export interface ComparisonRow {

@@ -218,11 +218,12 @@ export function App() {
           <div className="flex items-center gap-3">
             <a
               href={MASTER_ISO_RELEASE.url}
-              download={MASTER_ISO_RELEASE.filename}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-zinc-950 text-xs font-medium hover:bg-zinc-200 transition"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Baixar ISO</span>
+              <span>Baixar ISO Real (3.2 GB)</span>
             </a>
           </div>
         </div>
@@ -383,14 +384,31 @@ export function App() {
                 <span className="text-[11px] font-mono text-zinc-500">ISO-9660</span>
               </div>
               <div className="text-sm font-medium text-white">{MASTER_ISO_RELEASE.filename}</div>
+              <p className="text-[11px] leading-relaxed text-zinc-400">
+                ISO oficial do Windows 10 baixada da Microsoft e fundida com o BudaOS via DISM: {MASTER_ISO_RELEASE.sizeFormatted}.
+                Baixe as 2 partes + o juntador, reconstrua a ISO única (SHA-256 idêntico) e grave com Rufus/Ventoy.
+              </p>
+              <div className="flex flex-col gap-2">
+                {MASTER_ISO_RELEASE.parts.map((part) => (
+                  <a
+                    key={part.url}
+                    href={part.url}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white hover:text-zinc-950 text-white text-xs font-medium border border-white/[0.1] transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{part.name}</span>
+                  </a>
+                ))}
+              </div>
               <div className="flex items-center gap-2">
                 <a
                   href={MASTER_ISO_RELEASE.url}
-                  download={MASTER_ISO_RELEASE.filename}
+                  target="_blank"
+                  rel="noreferrer"
                   className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-xs font-medium hover:bg-zinc-200 transition"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Baixar Master .ISO</span>
+                  <span>Ver Release Completa no GitHub</span>
                 </a>
                 <button
                   onClick={() => copySha(MASTER_ISO_RELEASE.sha256)}
