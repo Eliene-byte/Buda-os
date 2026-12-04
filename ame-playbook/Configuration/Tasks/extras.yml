@@ -1,0 +1,28 @@
+title: Modulos Extras Opcionais do BudaOS
+actions:
+  - !status: {status: 'Aplicando modulos extras selecionados'}
+  - !powerShell:
+      command: '& C:\BudaOS\modules\05-GPU-Hardware-DeepTune.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 900
+      weight: 20
+      option: buda-gpu
+  - !powerShell:
+      command: '& C:\BudaOS\modules\06-Browser-System-Cleaner.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 900
+      weight: 20
+      option: buda-browser
+  - !powerShell:
+      command: '& C:\BudaOS\modules\07-App-Runtimes-Installer.ps1'
+      runas: currentUserElevated
+      wait: true
+      timeout: 1800
+      weight: 20
+      option: buda-runtimes
+  - !cmd:
+      command: 'compact.exe /CompactOS:always'
+      weight: 20
+      option: buda-compactos

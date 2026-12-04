@@ -1,0 +1,7 @@
+title: BudaOS 10 Nirvana — Playbook Principal AME Wizard
+actions:
+  - !status: {status: 'Preparando o BudaOS 10 Nirvana'}
+  - !task: {path: 'Tasks/debloat.yml'}
+  - !task: {path: 'Tasks/deploy.yml'}
+  - !task: {path: 'Tasks/extras.yml'}
+  - !status: {status: 'BudaOS aplicado — reinicie o computador'}

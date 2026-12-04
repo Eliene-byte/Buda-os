@@ -1,0 +1,38 @@
+title: Implantacao Completa do BudaOS (Suite C:\BudaOS)
+actions:
+  - !status: {status: 'Instalando suite BudaOS e Fortaleza Zero-Trust'}
+  # Apenas UMA linha executa, conforme a edicao escolhida na tela do AME.
+  # O Deploy copia tudo para C:\BudaOS, compila os binarios C#, aplica o
+  # debloat completo, o Motor Nirvana, os 5 wallpapers e o BudaShield.
+  - !powerShell:
+      command: '& .\BudaOS\Deploy-BudaOS.ps1 -EditionProfile Nano -KeepStoreAndXbox $false'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      timeout: 3600
+      weight: 70
+      option: buda-nano
+  - !powerShell:
+      command: '& .\BudaOS\Deploy-BudaOS.ps1 -EditionProfile Lite -KeepStoreAndXbox $true'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      timeout: 3600
+      weight: 70
+      option: buda-lite
+  - !powerShell:
+      command: '& .\BudaOS\Deploy-BudaOS.ps1 -EditionProfile Nirvana -KeepStoreAndXbox $true'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      timeout: 3600
+      weight: 70
+      option: buda-nirvana
+  - !powerShell:
+      command: '& .\BudaOS\Deploy-BudaOS.ps1 -EditionProfile FortressMax -KeepStoreAndXbox $true'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      timeout: 3600
+      weight: 70
+      option: buda-fortress

@@ -1,0 +1,32 @@
+title: Remocao Nativa de Bloatware (AME)
+actions:
+  - !status: {status: 'Removendo aplicativos de fabrica desnecessarios'}
+  # Patrocinados e redes sociais pre-instalados
+  - !appx: {name: '*Clipchamp*', type: family}
+  - !appx: {name: '*Disney*', type: family}
+  - !appx: {name: '*SpotifyAB*', type: family}
+  - !appx: {name: '*BytedancePte*', type: family}
+  - !appx: {name: '*king.com*', type: family}
+  - !appx: {name: '*FACEBOOK*', type: family}
+  # Bloatware Microsoft nao essencial (a lista completa de 180+ pacotes e
+  # removida pelo Modulo 01 do Deploy, direto dos pacotes provisionados)
+  - !appx: {name: '*Microsoft.BingNews*', type: family}
+  - !appx: {name: '*Microsoft.BingWeather*', type: family}
+  - !appx: {name: '*Microsoft.GetHelp*', type: family}
+  - !appx: {name: '*Microsoft.Getstarted*', type: family}
+  - !appx: {name: '*Microsoft.MicrosoftSolitaireCollection*', type: family}
+  - !appx: {name: '*Microsoft.MicrosoftStickyNotes*', type: family}
+  - !appx: {name: '*Microsoft.People*', type: family}
+  - !appx: {name: '*Microsoft.SkypeApp*', type: family}
+  - !appx: {name: '*Microsoft.Wallet*', type: family}
+  - !appx: {name: '*Microsoft.YourPhone*', type: family}
+  - !appx: {name: '*Microsoft.ZuneMusic*', type: family}
+  - !appx: {name: '*Microsoft.ZuneVideo*', type: family}
+  - !appx: {name: '*Microsoft.WindowsFeedbackHub*', type: family}
+  - !appx: {name: '*Microsoft.WindowsMaps*', type: family}
+  - !appx: {name: '*MicrosoftTeams*', type: family}
+  - !appx: {name: '*Microsoft.Copilot*', type: family}
+  # Limpa caches do Menu Iniciar e da Busca apos as remocoes
+  - !appx: {operation: clearCache, name: '*Client.CBS*'}
+  - !appx: {operation: clearCache, name: '*StartMenuExperienceHost*'}
+  - !appx: {operation: clearCache, name: '*Windows.Search*'}

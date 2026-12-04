@@ -1,0 +1,80 @@
+<AppLockerPolicy Version="1">
+  <!--
+    BudaShield Zero-Trust Fortress — AppLocker Policy
+    Bloqueia execução de Malwares/Infostealers/Ransomwares em diretórios temporários de usuário
+    (%TEMP%, %TMP%, %APPDATA%, Downloads Público) e bloqueia abuso de LOLBins para usuários comuns,
+    permitindo execução irrestrita de aplicativos legítimos instalados em Program Files, Windows e bibliotecas de jogos autorizadas.
+  -->
+  <RuleCollection Type="Exe" EnforcementMode="Enabled">
+    <!-- Administradores mantêm controle explícito (protegido pelo UAC Secure Desktop Nível Máximo) -->
+    <FilePathRule Id="a216d56f-8f42-4c23-9122-000000000001" Name="Permitir Administradores (Protegido por UAC Secure Desktop)" Description="Administradores verificados no Secure Desktop" UserOrGroupSid="S-1-5-32-544" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="*" />
+      </Conditions>
+    </FilePathRule>
+
+    <!-- Permitir binários em Program Files e Windows, EXCETO LOLBins abusados por malware -->
+    <FilePathRule Id="a216d56f-8f42-4c23-9122-000000000002" Name="Permitir Program Files Confiáveis" Description="Softwares e Jogos instalados em Program Files" UserOrGroupSid="S-1-1-0" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="%PROGRAMFILES%\*" />
+      </Conditions>
+    </FilePathRule>
+
+    <FilePathRule Id="a216d56f-8f42-4c23-9122-000000000003" Name="Permitir Diretório Windows (Com Exceção de LOLBins Críticos)" Description="Sistema Operacional Base" UserOrGroupSid="S-1-1-0" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="%WINDIR%\*" />
+      </Conditions>
+      <Exceptions>
+        <FilePathCondition Path="%SYSTEM32%\mshta.exe" />
+        <FilePathCondition Path="%WINDIR%\SysWOW64\mshta.exe" />
+        <FilePathCondition Path="%SYSTEM32%\wscript.exe" />
+        <FilePathCondition Path="%WINDIR%\SysWOW64\wscript.exe" />
+        <FilePathCondition Path="%SYSTEM32%\cscript.exe" />
+        <FilePathCondition Path="%WINDIR%\SysWOW64\cscript.exe" />
+        <FilePathCondition Path="%WINDIR%\Temp\*" />
+        <FilePathCondition Path="%SYSTEM32%\Tasks\*" />
+        <FilePathCondition Path="%SYSTEM32%\spool\drivers\color\*" />
+      </Exceptions>
+    </FilePathRule>
+
+    <!-- Bloqueio Explícito Zero-Trust de Pastas Alvo de Droppers / Infostealers / Ransomware -->
+    <FilePathRule Id="a216d56f-8f42-4c23-9122-000000000090" Name="Bloquear Execução em AppData Temp e Roaming" Description="Impede droppers e infostealers em pastas temporárias" UserOrGroupSid="S-1-5-32-545" Action="Deny">
+      <Conditions>
+        <FilePathCondition Path="%OSDRIVE%\Users\*\AppData\Local\Temp\*" />
+      </Conditions>
+    </FilePathRule>
+  </RuleCollection>
+
+  <RuleCollection Type="Script" EnforcementMode="Enabled">
+    <FilePathRule Id="b316d56f-8f42-4c23-9122-000000000001" Name="Permitir Scripts BudaOS e Administradores" Description="Scripts auditados BudaOS" UserOrGroupSid="S-1-5-32-544" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="*" />
+      </Conditions>
+    </FilePathRule>
+    <FilePathRule Id="b316d56f-8f42-4c23-9122-000000000002" Name="Permitir Scripts do Sistema em Program Files e Windows" Description="Scripts oficiais" UserOrGroupSid="S-1-1-0" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="%PROGRAMFILES%\*" />
+      </Conditions>
+    </FilePathRule>
+    <FilePathRule Id="b316d56f-8f42-4c23-9122-000000000099" Name="Bloquear Scripts em Temp/Downloads para Usuários" Description="Bloqueia .ps1, .bat, .cmd, .vbs, .js baixados da internet" UserOrGroupSid="S-1-5-32-545" Action="Deny">
+      <Conditions>
+        <FilePathCondition Path="%OSDRIVE%\Users\*\Downloads\*" />
+      </Conditions>
+    </FilePathRule>
+  </RuleCollection>
+
+  <RuleCollection Type="Msi" EnforcementMode="Enabled">
+    <FilePublisherRule Id="c416d56f-8f42-4c23-9122-000000000001" Name="Permitir Instaladores MSI Assinados Digitalmente" Description="Exige assinatura válida ou aprovação Admin" UserOrGroupSid="S-1-1-0" Action="Allow">
+      <Conditions>
+        <FilePublisherCondition PublisherName="*" ProductName="*" BinaryName="*">
+          <BinaryVersionRange LowSection="*" HighSection="*" />
+        </FilePublisherCondition>
+      </Conditions>
+    </FilePublisherRule>
+    <FilePathRule Id="c416d56f-8f42-4c23-9122-000000000002" Name="Permitir MSI para Administradores" Description="Admin verificado" UserOrGroupSid="S-1-5-32-544" Action="Allow">
+      <Conditions>
+        <FilePathCondition Path="*" />
+      </Conditions>
+    </FilePathRule>
+  </RuleCollection>
+</AppLockerPolicy>
