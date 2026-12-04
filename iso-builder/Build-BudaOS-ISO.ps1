@@ -210,7 +210,9 @@ if ($outParent -and -not (Test-Path $outParent)) {
 if ($oscdimg) {
     $biosBoot = Join-Path $ExtractDir "boot\etfsboot.com"
     $uefiBoot = Join-Path $ExtractDir "efi\microsoft\boot\efisys.bin"
-    $bootData = "2#p0,e,b`"$biosBoot`"#pEF,e,b`"$uefiBoot`""
+    # Sem aspas internas: o PowerShell ja protege o argumento ao chamar o exe nativo,
+    # e aspas duplicadas fazem o oscdimg falhar com Error 123 (sintaxe de arquivo).
+    $bootData = "2#p0,e,b$biosBoot#pEF,e,b$uefiBoot"
     & $oscdimg -m -o -u2 -udfver102 -l"BUDAOS_10_$($EditionProfile.ToUpper())" -bootdata:$bootData "$ExtractDir" "$OutputIso"
     if (-not (Test-Path $OutputIso)) {
         throw "oscdimg falhou ao criar $OutputIso"
