@@ -1,0 +1,55 @@
+name: Simulador AME — carregar todos os .apbx como o AME faria
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/simular-ame.yml'
+      - 'tools/AmeSimulator.ps1'
+      - 'teste-minimo/*.apbx'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  simulate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rodar AmeSimulator em todos os testes + playbook completo da Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: powershell
+        run: |
+          $report = @("# Simulador AME — resultado do carregamento simulado", "")
+          # Baixa o .apbx COMPLETO publicado (v3.9) para simular o arquivo real do usuario
+          $full = Join-Path $env:RUNNER_TEMP "full.apbx"
+          gh release download v3.9-ame-canonico --repo ${{ github.repository }} --pattern "*.apbx" --output $full
+          $alvos = @(Get-ChildItem "teste-minimo\*.apbx") + @(Get-Item $full)
+          $falhas = 0
+          foreach ($a in $alvos) {
+            $report += "## $($a.Name)"
+            $report += '```'
+            $saida = & "tools\AmeSimulator.ps1" -Apbx $a.FullName 2>&1 | ForEach-Object { "$_" }
+            $report += $saida
+            if ($LASTEXITCODE -ne 0) { $falhas++ }
+            $report += '```'
+            $report += ""
+          }
+          $report += "**Arquivos com erro no simulador: $falhas de $($alvos.Count)**"
+          $report -join "`n" | Set-Content (Join-Path $env:RUNNER_TEMP "sim-report.md") -Encoding UTF8
+          $report | ForEach-Object { Write-Host $_ }
+
+      - name: Publicar relatorio do simulador como Issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh issue create --repo ${{ github.repository }} --title "Simulador AME — relatorio de carregamento ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))" --body-file "$env:RUNNER_TEMP\sim-report.md"
