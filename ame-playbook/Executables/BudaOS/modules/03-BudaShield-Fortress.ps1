@@ -2,7 +2,7 @@
 .SYNOPSIS
     Módulo 03 — BudaShield Zero-Trust Fortress (Isolamento Máximo Permanente 100% Ativo)
 .DESCRIPTION
-    O coração de segurança que coloca o BudaOS anos-luz à frente do AtomOS 10 Ultimate.
+    Fortaleza de seguranca do BudaOS: Defender fortalecido, nunca removido.
     Enquanto o AtomOS remove o Defender, silencia o UAC e desliga mitigações de CPU, o BudaShield ativa:
       1. VBS (Virtualization-Based Security) + HVCI (Memory Integrity) + Credential Guard + Kernel DMA Protection
       2. LSASS Protected Process Light (RunAsPPL = 1) + WDigest Off + CachedLogons = 0 + Limpeza de segredos

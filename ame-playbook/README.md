@@ -19,40 +19,43 @@ abre o AME Wizard, arrasta o arquivo `.apbx` e ele faz **tudo** automaticamente.
 
 | Area | Atom Playbook | BudaOS neste Playbook |
 |---|---|---|
-| Antivirus | Remove o Defender | **Fortalece** o Defender: VBS/HVCI, Credential Guard, LSASS PPL, 16 regras ASR em BLOCK |
+| Antivirus | Remove o Defender | **Fortalece** o Defender: VBS/HVCI **quando a CPU tem MBEC** (o Profiler desliga em CPU antiga p/ nao travar), Credential Guard, LSASS PPL, 16 regras ASR |
 | UAC | Silenciado | Maximo em Secure Desktop |
 | Mitigacoes de CPU | Desligadas (Spectre off) | **Mantidas** — FPS vem de MMCSS, MSI Mode e timer de 0.5 ms |
 | Timer de kernel | Nao possui | **BudaTimerService.exe 0.500 ms** compilado na hora (C#) |
-| Debloat | Basico | 180+ pacotes AppX provisionados + capabilities + protocolos legados |
+| Debloat | Basico | 67+ AppX provisionados + lista extrema opcional + capabilities + protocolos legados |
 | Wallpapers | Nenhum | **5 wallpapers oficiais** + tema escuro OLED |
-| Reversao | Limitada | Ponto de restauracao + `C:\BudaOS\reverts\` com scripts individuais |
+| Reversao | Ferramentas proprias (varia por projeto) | Ponto de restauracao + reverteres dinamicos com os valores originais desta maquina (`C:\BudaOS\Revert\`) |
 | Auditoria | Nenhuma | Relatorio em `C:\BudaOS\BudaOS-Audit-Report.txt` + log em `C:\BudaOS\Logs\AME-Deploy.log` |
 
-## Tecnologia de ponta (v3.1)
+## Tecnologia (descrita com precisao)
 
-### Motor UltraGamer 5000+
-Motor orientado por dados (`modules/10-UltraGamer-Engine.ps1`) que a cada execucao
-aplica microajustes seguros **por dispositivo real detectado** (MSI Mode em
-GPU/NVMe/rede/USB, energia USB sem economia para polling de 1000–8000 Hz,
-`GpuPreference=2` para cada jogo instalado encontrado) e audita milhares de
-pontos reais da maquina (servicos, AppX, tarefas, dispositivos PnP, recursos
-opcionais e cada valor do Registro de servicos). A contagem verdadeira de cada
-execucao fica em `C:\BudaOS\Logs\UltraGamer-Report.txt`.
+### Motor UltraGamer (orientado por hardware, com backup)
+Motor orientado por dados (`modules/10-UltraGamer-Engine.ps1`) que, sob as
+decisoes do Hardware Profiler (Modulo 00), aplica: MSI Mode **somente em GPU
+e placa de rede** (nunca em todos os PCI), afinidade de IRQ real fora da
+CPU 0 nessas classes, USB sem economia **apenas em desktop** (notebook com
+bateria mantem a economia) e `GpuPreference=2` por jogo **apenas em
+notebook hibrido**. Cada alteracao grava o valor original antes
+(`Reverter-Modulo-10.cmd`). A auditoria conta 1:1 os itens reais lidos na
+maquina (sem multiplicadores) em `C:\BudaOS\Logs\UltraGamer-Report.txt`.
 
-### BudaAI Cooling (IA termica para notebooks)
-Binario nativo de poucos KB (`native/BudaAICooler.cs` → `BudaAICooler.exe`) que:
-amostra CPU/temperatura a cada 2 s, usa media movel exponencial + inclinacao de
-tendencia para **prever** o pico termico, e ajusta com histerese (estilo PID)
-o teto de CPU, o modo boost e a politica de resfriamento ativa (ventoinha
-primeiro) via `powercfg`. Sem sensor ACPI, usa um proxy termico por carga
-sustentada. Log em `C:\BudaOS\Logs\AICooling.log`, tarefa `BudaAI-CoolingEngine`.
+### BudaAI Cooling (controlador termico adaptativo)
+Binario nativo de poucos KB (`native/BudaAICooler.cs` -> `BudaAICooler.exe`).
+Transparencia de engenharia: **nao e machine learning** — e um controlador
+preditivo deterministico e muito eficaz: amostra CPU/temperatura a cada 2 s,
+usa media movel exponencial (EMA) + inclinacao de tendencia para antecipar
+o pico termico e ajusta com histerese o teto de CPU, o boost e a politica
+de resfriamento via `powercfg`. Sem sensor ACPI, usa proxy por carga
+sustentada. Log em `C:\BudaOS\Logs\AICooling.log`.
 
 ### Sobre o ganho de FPS
-O conjunto (debloat + timer de 0,5 ms + MSI Mode + perfis por jogo + IA termica
-anti-throttling) **mira ate +75% em cenarios limitados por CPU, bloatware e
-throttling termico**. Em jogos limitados pela GPU o ganho e menor. Nenhum numero
-e garantido em todo hardware — e nenhum ajuste remove o Defender ou desliga
-mitigacoes de CPU, ao contrario de playbooks que trocam seguranca por FPS.
+O conjunto (debloat + timer de 0,5 ms + MSI Mode + perfis por jogo +
+controlador termico anti-throttling) **pode** render ganhos grandes em
+cenarios limitados por CPU, bloatware e throttling — ja vimos a faixa de
+ate +75% citada como teto nesse cenario especifico, **nao como promessa**.
+Em jogo limitado pela GPU, o ganho e pequeno ou nulo. Nenhum ajuste remove
+o Defender ou desliga mitigacoes de CPU.
 
 ## Estrutura
 
@@ -191,7 +194,7 @@ A Release `v3.2-ame-170mb` traz o `.apbx` completo com as ferramentas gamer
 **embutidas para uso offline** (baixadas das Releases oficiais no GitHub pela
 esteira `.github/workflows/build-ame-playbook.yml`, com manifesto SHA-256
 `OFFLINE-MANIFEST.txt` dentro do pacote): CapFrameX (benchmark de FPS),
-LibreHardwareMonitor (sensores da IA termica), NVIDIA Profile Inspector,
+LibreHardwareMonitor (sensores do controlador termico), NVIDIA Profile Inspector,
 7-Zip, BCUninstaller, HandBrake, Rainmeter, Notepad++, Windows Terminal,
 NanaZip e TranslucentTB. No AME, a pagina **Pacote Offline Completo** deixa
 voce escolher o que instalar (monitoramento vem marcado por padrao).
