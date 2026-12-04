@@ -1,18 +1,24 @@
 <#
 .SYNOPSIS
-    Modulo 10 — Motor UltraGamer 5000+ (Microajustes Dinamicos Seguros)
+    Modulo 10 — Motor UltraGamer (Microajustes Dinamicos com Backup Total)
 .DESCRIPTION
-    Motor orientado por dados que, a cada execucao:
-      * APLICA microajustes seguros por dispositivo real detectado:
-        MSI Mode em GPU/NVMe/rede/USB, energia USB sem economia (polling
-        1000-8000 Hz estavel), afinidade de IRQ fora do Core 0 e
-        GpuPreference=2 (alto desempenho) para cada jogo encontrado.
-      * AUDITA milhares de pontos do sistema (servicos, pacotes AppX,
-        tarefas, dispositivos PnP, recursos opcionais e todos os valores
-        do Registro de servicos) gerando o relatorio UltraGamer-Report.txt
-        com a contagem real de pontos analisados e ajustes aplicados.
-    Somente ajustes reversiveis e de baixo risco sao aplicados; o restante
-    e apenas verificado (nunca remove Defender nem mitigacoes de CPU).
+    Versao rigida pos-auditoria. Aplica SOMENTE ajustes reversiveis, cada um
+    com o valor original gravado ANTES da alteracao em
+    C:\BudaOS\Revert\Reverter-Modulo-10.cmd:
+      * MSI Mode apenas em classes com suporte real comprovado pelo driver
+        (Display, Net, SCSIAdapter/HDC, USB) e apenas quando a chave
+        MessageSignaledInterruptProperties ja existe (driver expoe MSI).
+      * Afinidade de IRQ REAL: Interrupt Management\Affinity Policy com
+        DevicePolicy=4 (SpecifiedProcessors) e mascara com todos os
+        processadores logicos EXCETO a CPU 0, nas classes Display/Net/
+        SCSIAdapter/HDC (exige reinicio; ignorado em CPU de 1 nucleo).
+      * USB sem economia (EnhancedPowerManagementEnabled/AllowIdleIrpInD3).
+      * GpuPreference=2 (alto desempenho) para executaveis de jogos.
+    A contagem de verificacoes e HONESTA: 1 ponto por item realmente lido
+    (sem multiplicadores). "5000+" e a ordem de grandeza tipica em um
+    Windows 10 completo, nao uma promessa: o relatorio mostra o numero
+    real desta maquina, separado de "ajustes aplicados".
+    Nenhum ajuste remove Defender ou desliga mitigacoes de seguranca.
 #>
 
 [CmdletBinding()]
@@ -23,31 +29,77 @@ $BudaRoot = if (Test-Path "C:\BudaOS\config\packages-remove.json") { "C:\BudaOS"
 $script:Inspected = 0
 $script:Applied = 0
 $script:GameProfiles = 0
+$script:RevertLines = @()
 
 function Add-Points([int]$n, [bool]$applied = $false) {
     $script:Inspected += $n
     if ($applied) { $script:Applied += $n }
 }
 
-Write-Host "`n[Modulo 10] Motor UltraGamer 5000+ — microajustes dinamicos seguros..." -ForegroundColor Cyan
+# --- Backup rigido: grava o valor ORIGINAL antes de qualquer alteracao ------
+function Backup-Value([string]$psPath, [string]$regPath, [string]$name) {
+    $prop = Get-ItemProperty -Path $psPath -Name $name -ErrorAction SilentlyContinue
+    if ($null -eq $prop -or $null -eq $prop.$name) {
+        $script:RevertLines += "reg delete `"$regPath`" /v `"$name`" /f 2>nul"
+    } else {
+        $val = $prop.$name
+        if ($val -is [byte[]]) {
+            $hex = ($val | ForEach-Object { $_.ToString("x2") }) -join ""
+            $script:RevertLines += "reg add `"$regPath`" /v `"$name`" /t REG_BINARY /d $hex /f"
+        } elseif ($val -is [string]) {
+            $script:RevertLines += "reg add `"$regPath`" /v `"$name`" /t REG_SZ /d `"$val`" /f"
+        } else {
+            $script:RevertLines += "reg add `"$regPath`" /v `"$name`" /t REG_DWORD /d $val /f"
+        }
+    }
+}
 
-# 1. MSI Mode + energia em todos os dispositivos PCI reais (GPU/NVMe/rede/USB)
-Write-Host "  -> Calibrando dispositivos PCI (MSI Mode) e USB (sem economia)..." -ForegroundColor Yellow
+Write-Host "`n[Modulo 10] Motor UltraGamer — microajustes com backup total..." -ForegroundColor Cyan
+New-Item -ItemType Directory -Path (Join-Path $BudaRoot "Logs"), (Join-Path $BudaRoot "Revert") -Force | Out-Null
+
+# 1. MSI Mode + Afinidade de IRQ (fora da CPU 0) em classes PCI suportadas
+Write-Host "  -> Calibrando dispositivos PCI (MSI Mode + afinidade de IRQ)... " -ForegroundColor Yellow
+$msiClasses = @("Display", "Net", "SCSIAdapter", "HDC", "USB")
+$affinityClasses = @("Display", "Net", "SCSIAdapter", "HDC")
+$logicalCpus = [Environment]::ProcessorCount
 $pci = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like "PCI\*" }
 foreach ($dev in $pci) {
     Add-Points 1
-    $msiKey = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($dev.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+    if ($dev.Class -notin $msiClasses) { continue }
+    $devParams = "SYSTEM\CurrentControlSet\Enum\$($dev.InstanceId)\Device Parameters"
+    $msiKey = "HKLM:\$devParams\Interrupt Management\MessageSignaledInterruptProperties"
     if (Test-Path $msiKey) {
+        Backup-Value $msiKey "HKLM\$devParams\Interrupt Management\MessageSignaledInterruptProperties" "MSISupported"
         try {
             Set-ItemProperty -Path $msiKey -Name "MSISupported" -Type DWord -Value 1 -ErrorAction Stop
             Add-Points 1 $true
         } catch {}
     }
+    # Afinidade de IRQ real: todos os processadores logicos exceto a CPU 0
+    if ($dev.Class -in $affinityClasses -and $logicalCpus -ge 2) {
+        $affKey = "HKLM:\$devParams\Interrupt Management\Affinity Policy"
+        New-Item -Path $affKey -Force -ErrorAction SilentlyContinue | Out-Null
+        if (Test-Path $affKey) {
+            Backup-Value $affKey "HKLM\$devParams\Interrupt Management\Affinity Policy" "DevicePolicy"
+            Backup-Value $affKey "HKLM\$devParams\Interrupt Management\Affinity Policy" "TargetProcessors"
+            $mask = New-Object byte[] ([int][math]::Ceiling($logicalCpus / 8))
+            for ($cpu = 1; $cpu -lt $logicalCpus; $cpu++) { $mask[[int]($cpu / 8)] = $mask[[int]($cpu / 8)] -bor (1 -shl ($cpu % 8)) }
+            try {
+                Set-ItemProperty -Path $affKey -Name "DevicePolicy" -Type DWord -Value 4 -ErrorAction Stop
+                Set-ItemProperty -Path $affKey -Name "TargetProcessors" -Type Binary -Value $mask -ErrorAction Stop
+                Add-Points 1 $true
+            } catch {}
+        }
+    }
 }
 
+# 2. USB sem economia de energia (com backup)
 Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
     Add-Points 1
     if ($_.PSPath -match "Device Parameters$") {
+        $regPath = $_.Name  # HKEY_LOCAL_MACHINE\SYSTEM\...\Device Parameters
+        Backup-Value $_.PSPath $regPath "EnhancedPowerManagementEnabled"
+        Backup-Value $_.PSPath $regPath "AllowIdleIrpInD3"
         try {
             Set-ItemProperty -Path $_.PSPath -Name "EnhancedPowerManagementEnabled" -Type DWord -Value 0 -ErrorAction Stop
             Set-ItemProperty -Path $_.PSPath -Name "AllowIdleIrpInD3" -Type DWord -Value 0 -ErrorAction SilentlyContinue
@@ -56,7 +108,7 @@ Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction Si
     }
 }
 
-# 2. Perfil de GPU de alto desempenho para cada jogo instalado detectado
+# 3. Perfil de GPU de alto desempenho para cada jogo detectado (com backup)
 Write-Host "  -> Criando perfil de alto desempenho por jogo detectado..." -ForegroundColor Yellow
 $gameRoots = @(
     "$env:ProgramFiles\Steam\steamapps\common",
@@ -77,6 +129,7 @@ foreach ($root in $gameRoots) {
             Add-Points 1
             if (-not $seen.ContainsKey($_.FullName)) {
                 $seen[$_.FullName] = $true
+                Backup-Value $prefKey "HKCU\Software\Microsoft\DirectX\UserGpuPreferences" $_.FullName
                 try {
                     Set-ItemProperty -Path $prefKey -Name $_.FullName -Type String -Value "GpuPreference=2;" -ErrorAction Stop
                     $script:GameProfiles++
@@ -86,17 +139,15 @@ foreach ($root in $gameRoots) {
         }
 }
 
-# 3. Auditoria massiva de pontos do sistema (base dos "5000+")
+# 4. Auditoria de pontos do sistema (1 ponto por item real, sem multiplicador)
 Write-Host "  -> Auditando servicos, pacotes, tarefas, dispositivos e Registro..." -ForegroundColor Yellow
-try { Add-Points ((Get-CimInstance Win32_Service -ErrorAction Stop).Count * 3) } catch {}
+try { Add-Points ((Get-CimInstance Win32_Service -ErrorAction Stop).Count) } catch {}
 try { Add-Points (Get-AppxPackage -AllUsers -ErrorAction Stop).Count } catch {}
 try { Add-Points (Get-AppxProvisionedPackage -Online -ErrorAction Stop).Count } catch {}
 try { Add-Points (Get-ScheduledTask -ErrorAction Stop).Count } catch {}
 try { Add-Points (Get-PnpDevice -ErrorAction Stop).Count } catch {}
 try { Add-Points (Get-WindowsOptionalFeature -Online -ErrorAction Stop).Count } catch {}
-try { Add-Points (Get-NetAdapter -ErrorAction Stop).Count * 4 } catch {}
-
-# Todos os valores do Registro de servicos = milhares de microverificacoes reais
+try { Add-Points (Get-NetAdapter -ErrorAction Stop).Count } catch {}
 try {
     $svcKeys = Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services" -ErrorAction Stop
     foreach ($k in $svcKeys) {
@@ -106,41 +157,35 @@ try {
     }
 } catch {}
 
-# 4. Verificacao cruzada com as matrizes seguras do BudaOS
-$configDir = Join-Path $BudaRoot "config"
-try {
-    $svcMatrix = Get-Content (Join-Path $configDir "services-matrix.json") -Raw | ConvertFrom-Json
-    $totalSvc = @($svcMatrix.disabledTelemetryAndBloat).Count + @($svcMatrix.disabledZeroTrustAttackSurface).Count +
-                @($svcMatrix.manualOnDemand).Count + @($svcMatrix.protectedSecurityCritical).Count
-    Add-Points $totalSvc
-} catch {}
-try {
-    $pkgCfg = Get-Content (Join-Path $configDir "packages-remove.json") -Raw | ConvertFrom-Json
-    Add-Points (@($pkgCfg.appxProvisionedRemove).Count + @($pkgCfg.capabilitiesRemove).Count + @($pkgCfg.optionalFeaturesDisable).Count)
-} catch {}
+# 5. Grava o script de reversao ANTES do relatorio (rigidez: nunca sem saida)
+$revertPath = Join-Path $BudaRoot "Revert\Reverter-Modulo-10.cmd"
+@("@echo off", "REM Reverter Modulo 10 (UltraGamer: MSI, IRQ, USB, GpuPreference) - gerado em $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')") +
+    $script:RevertLines +
+    @("echo UltraGamer revertido. Reinicie o computador.") |
+    Set-Content -Path $revertPath -Encoding ASCII
 
-# 5. Relatorio verificavel
-New-Item -ItemType Directory -Path (Join-Path $BudaRoot "Logs") -Force | Out-Null
+# 6. Relatorio verificavel e honesto
 $reportPath = Join-Path $BudaRoot "Logs\UltraGamer-Report.txt"
 @"
 ================================================================================
-  BUDAOS 10 — MOTOR ULTRAGAMER 5000+ (RELATORIO REAL DESTA EXECUCAO)
+  BUDAOS 10 — MOTOR ULTRAGAMER (RELATORIO REAL DESTA EXECUCAO)
 ================================================================================
 Data/Hora            : $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
-Pontos analisados    : $script:Inspected microverificacoes/aplicacoes dinamicas
-Ajustes aplicados    : $script:Applied (MSI, USB, GPU por jogo, energia)
+Verificacoes feitas  : $script:Inspected itens reais lidos (1 ponto por item,
+                       sem multiplicadores — numero varia por maquina)
+Ajustes aplicados    : $script:Applied (MSI, afinidade de IRQ, USB, GPU)
 Perfis de jogo (GPU) : $script:GameProfiles executaveis em alto desempenho
 Dispositivos PCI     : $(@($pci).Count) detectados neste hardware
+Reversao completa    : $revertPath (valores originais gravados antes)
 
 Notas honestas de engenharia:
-- "5000+" = pontos dinamicos reais desta maquina (servicos x3 verificacoes,
-  pacotes, tarefas, dispositivos e cada valor do Registro de servicos).
-- Ganho de FPS depende do gargalo: em cenarios limitados por CPU, bloatware
-  e throttling termico, o conjunto (debloat + timer 0.5ms + MSI + IA termica)
-  mira ganhos de ate 75%; em jogos limitados pela GPU, o ganho e menor.
-- Nenhum ajuste remove o Defender ou desliga mitigacoes de seguranca.
+- MSI Mode so e ativado quando o driver expoe MessageSignaledInterruptProperties.
+- Afinidade de IRQ: DevicePolicy=4 com mascara em todos os nucleos exceto a
+  CPU 0 (classes GPU/rede/armazenamento). Exige reinicio para valer.
+- Ganho de FPS depende do gargalo de cada maquina; nenhum ajuste remove o
+  Defender ou desliga mitigacoes de seguranca.
 ================================================================================
 "@ | Set-Content -Path $reportPath -Encoding UTF8
 
-Write-Host "  [OK] UltraGamer: $script:Inspected pontos analisados, $script:Applied ajustes aplicados, $script:GameProfiles perfis de jogo." -ForegroundColor Green
-Write-Host "       Relatorio: $reportPath" -ForegroundColor DarkGray
+Write-Host "  [OK] UltraGamer: $script:Inspected verificacoes, $script:Applied ajustes, $script:GameProfiles perfis de jogo." -ForegroundColor Green
+Write-Host "       Reversao: $revertPath | Relatorio: $reportPath" -ForegroundColor DarkGray

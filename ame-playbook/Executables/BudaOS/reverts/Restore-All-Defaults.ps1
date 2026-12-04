@@ -8,6 +8,11 @@ Write-Host "==========================================================" -Foregro
 
 & "$PSScriptRoot\Revert-Firewall-Outbound.ps1"
 & "$PSScriptRoot\Revert-Timer-05ms.ps1"
+# Reversoes granulares geradas pelos modulos (valores originais reais)
+foreach ($rev in @("Reverter-Modulo-10.cmd", "Reverter-Modulo-12.cmd", "Reverter-Modulo-13-Services.cmd")) {
+    $revPath = Join-Path $PSScriptRoot $rev
+    if (Test-Path $revPath) { cmd /c "`"$revPath`"" | Out-Null }
+}
 compact.exe /CompactOS:never | Out-Null
 bcdedit /deletevalue disabledynamictick 2>&1 | Out-Null
 

@@ -87,6 +87,7 @@ switch ($Mode) {
     }
 
     "EdgeOneDrive" {
+        Write-Host "  [ATENCAO] Arquivos do OneDrive marcados como 'somente online' (icone de nuvem) precisam ter sido baixados antes; apos a remocao eles so voltam reinstalando o OneDrive." -ForegroundColor DarkYellow
         # --- OneDrive: desinstala, limpa residuo e gatilhos ---
         Write-Host "  -> Removendo OneDrive por completo..." -ForegroundColor Yellow
         Get-Process OneDrive -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -111,6 +112,21 @@ switch ($Mode) {
                     try { Start-Process $setup -ArgumentList "--uninstall --msedge --system-level --force-uninstall" -Wait -ErrorAction Stop; $count++ } catch {}
                 }
             }
+        }
+        # VERIFICACAO REAL pos-remocao (auditoria v3.5): so conta como removido
+        # se o executavel sumiu de verdade; senao, avisa sem mentir no relatorio.
+        $edgeExeLeft = Get-ChildItem $edgeRoot -Filter "msedge.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($edgeExeLeft) {
+            Write-Host "  [AVISO] O Edge resistiu a desinstalacao nesta build ($($edgeExeLeft.FullName))." -ForegroundColor DarkYellow
+            Write-Host "          Builds recentes protegem o Edge; ele foi desativado ao maximo permitido (update off + politicas)." -ForegroundColor DarkYellow
+            "AVISO: Edge NAO removido (protegido pela build) em $stamp" | Add-Content -Path $log -Encoding UTF8
+        } else {
+            Write-Host "  [OK] Edge removido de verdade (msedge.exe nao encontrado)." -ForegroundColor Green
+        }
+        $odExeLeft = Test-Path "$env:LOCALAPPDATA\Microsoft\OneDrive\OneDrive.exe"
+        if ($odExeLeft) {
+            Write-Host "  [AVISO] OneDrive.exe ainda presente; sincronizacao foi bloqueada por politica, mas o binario resistiu." -ForegroundColor DarkYellow
+            "AVISO: OneDrive.exe residual em $stamp" | Add-Content -Path $log -Encoding UTF8
         }
         foreach ($svc in @("edgeupdate", "edgeupdatem", "MicrosoftEdgeElevationService")) {
             Stop-Service $svc -Force -ErrorAction SilentlyContinue

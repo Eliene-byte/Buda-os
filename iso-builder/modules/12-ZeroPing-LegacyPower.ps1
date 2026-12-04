@@ -9,7 +9,7 @@
       - Desliga a economia de energia da placa de rede (acordar por pacotes
         continua permitido; apenas o desligamento para economizar energia e
         removido, causa classica de picos de ping em PCs antigos).
-      - NetworkThrottlingIndex e SystemResponsiveness voltados a jogos.
+      (Throttling MMCSS de rede/jogos e do Modulo 02 — dono unico.)
     Gera C:\BudaOS\Revert\Reverter-Modulo-12.cmd com a restauracao completa.
     NAO altera DNS, MTU, rotas ou Defender: "ping zero" nao existe — o que
     existe e remover as fontes locais de latencia (Nagle, power saving,
@@ -73,19 +73,9 @@ try {
     }
 } catch {}
 
-# --- 3) Throttling de rede multimidia do Windows ----------------------------
-try {
-    $mm = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile"
-    $oldNT = (Get-ItemProperty $mm -Name NetworkThrottlingIndex -ErrorAction SilentlyContinue).NetworkThrottlingIndex
-    $oldSR = (Get-ItemProperty $mm -Name SystemResponsiveness -ErrorAction SilentlyContinue).SystemResponsiveness
-    if ($null -eq $oldNT) { $revert += "reg delete `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v NetworkThrottlingIndex /f" }
-    else { $revert += "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v NetworkThrottlingIndex /t REG_DWORD /d $oldNT /f" }
-    if ($null -eq $oldSR) { $revert += "reg delete `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v SystemResponsiveness /f" }
-    else { $revert += "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v SystemResponsiveness /t REG_DWORD /d $oldSR /f" }
-    New-ItemProperty $mm -Name NetworkThrottlingIndex -Value 0xffffffff -PropertyType DWord -Force | Out-Null
-    New-ItemProperty $mm -Name SystemResponsiveness -Value 0 -PropertyType DWord -Force | Out-Null
-    $changes += 2
-} catch {}
+# NOTA (auditoria v3.5): NetworkThrottlingIndex/SystemResponsiveness sao do
+# Modulo 02 (dono unico, tambem na imagem offline). Este modulo cuida apenas
+# de interface de rede e energia da NIC — sem duplicar chaves de outro dono.
 
 $revert | Set-Content -Path (Join-Path $revDir "Reverter-Modulo-12.cmd") -Encoding ASCII
 "ZeroPing aplicado em $stamp ($changes ajustes, reversivel via Reverter-Modulo-12.cmd)" |

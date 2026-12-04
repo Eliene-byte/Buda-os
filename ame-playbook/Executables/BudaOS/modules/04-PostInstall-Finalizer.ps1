@@ -68,6 +68,11 @@ if (Test-Path $cscPath) {
 Write-Host "[3/8] Executando calibração de Hardware (MSI Mode, USB 8000Hz, Nirvana Power)..." -ForegroundColor Yellow
 $perfMod = Join-Path $BudaRoot "modules\02-Performance-Nirvana.ps1"
 if (Test-Path $perfMod) { & $perfMod -Online }
+# Hardware com backup (MSI/IRQ/USB) e ZeroPing por interface — unicos aplicadores
+$ultraMod = Join-Path $BudaRoot "modules\10-UltraGamer-Engine.ps1"
+if (Test-Path $ultraMod) { & $ultraMod }
+$zeroPingMod = Join-Path $BudaRoot "modules\12-ZeroPing-LegacyPower.ps1"
+if (Test-Path $zeroPingMod) { & $zeroPingMod }
 
 # 4. GPU Deep Tuning (NVIDIA / AMD / Intel) + Separação de Afinidade IRQ (Core 0 isolado)
 Write-Host "[4/8] Aplicando Deep Tuning de GPU & Afinidade IRQ por Núcleo..." -ForegroundColor Yellow

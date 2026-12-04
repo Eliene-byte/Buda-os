@@ -3,9 +3,9 @@
     Módulo 02 — BudaOS 10 Nirvana Performance Engine (Superando o AtomOS 10 Ultimate)
 .DESCRIPTION
     Aplica deep-tuning de kernel, agendamento de threads (Win32PrioritySeparation = 0x26),
-    MMCSS Zero-Responsiveness Reserve, MSI Mode (Message Signaled Interrupts) em GPU/NVMe/USB/NIC,
-    HAGS, DirectX Shader Optimization, SvcHost Split Threshold dinâmico, NTFS Low-Overhead,
-    USB Zero Power-Saving (1000Hz–8000Hz estável), Rede Zero-Nagle + RSS e Plano de Energia Buda Nirvana.
+    MMCSS Zero-Responsiveness Reserve, HAGS, SvcHost Split Threshold dinâmico, NTFS
+    Low-Overhead e Plano de Energia Buda Nirvana. (MSI Mode/IRQ/USB = Modulo 10;
+    Zero-Nagle por interface = Modulo 12 — cada um com backup proprio.)
     Funciona tanto Offline (Hives WIM montados) quanto Online (Live Playbook).
 #>
 
@@ -124,31 +124,11 @@ if ($Online) {
         Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control" -Name "SvcHostSplitThresholdInKB" -Type DWord -Value $splitVal
     }
 
-    # MSI Mode (Message Signaled Interrupts) em GPU, NVMe e Controladoras Rede/USB PCI
-    Write-Host "  -> Ativando MSI Mode (Message Signaled Interrupts) para GPUs, NVMe e Controladoras PCI..." -ForegroundColor Yellow
-    $pciDevices = Get-PnpDevice -PresentOnly | Where-Object {
-        $_.InstanceId -like "PCI\*" -and ($_.Class -in @("Display", "SCSIAdapter", "HDC", "Net", "USB"))
-    }
-    foreach ($dev in $pciDevices) {
-        $msiKey = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($dev.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
-        if (Test-Path $msiKey) {
-            Set-ItemProperty -Path $msiKey -Name "MSISupported" -Type DWord -Value 1 -ErrorAction SilentlyContinue
-        }
-    }
-
-    # Desativa economia de energia seletiva nos Hubs USB (estabiliza polling de 1000Hz a 8000Hz)
-    Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
-        if ($_.PSPath -match "Device Parameters$") {
-            Set-ItemProperty -Path $_.PSPath -Name "EnhancedPowerManagementEnabled" -Type DWord -Value 0 -ErrorAction SilentlyContinue
-            Set-ItemProperty -Path $_.PSPath -Name "AllowIdleIrpInD3" -Type DWord -Value 0 -ErrorAction SilentlyContinue
-        }
-    }
-
-    # TCPNoDelay + TcpAckFrequency=1 em todas as interfaces de rede ativas
-    Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces" | ForEach-Object {
-        Set-ItemProperty -Path $_.PSPath -Name "TcpAckFrequency" -Type DWord -Value 1 -ErrorAction SilentlyContinue
-        Set-ItemProperty -Path $_.PSPath -Name "TCPNoDelay" -Type DWord -Value 1 -ErrorAction SilentlyContinue
-    }
+    # DEDUPLICADO (auditoria v3.5): MSI Mode, USB sem economia e afinidade de
+    # IRQ sao aplicados UMA unica vez pelo Modulo 10 (com backup completo e
+    # Reverter-Modulo-10.cmd). TCPNoDelay/TcpAckFrequency sao do Modulo 12
+    # (ativos apenas nas interfaces no ar, tambem com backup). Este modulo
+    # nao toca mais nessas chaves para nunca sobrescrever valores originais.
 
     # Desbloqueia e ativa o Plano de Energia Ultimate Performance -> BudaOS Nirvana Power Plan
     $ultOut = powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>&1 | Out-String

@@ -72,6 +72,25 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Auditoria e Correções (v3.5 — "Rígido")
+
+Auditoria pública dos conflitos corrigiu 100% dos achados:
+
+1. **Afinidade de IRQ agora é real:** `Affinity Policy` com `DevicePolicy=4`
+   e máscara em todos os núcleos exceto a CPU 0 (GPU/rede/armazenamento).
+2. **Backup total de hardware:** todo ajuste de MSI/IRQ/USB/GpuPreference
+   grava o valor original antes, em `C:\BudaOS\Revert\Reverter-Modulo-10.cmd`
+   (e o `Restore-All-Defaults.ps1` executa todas as reversões granulares).
+3. **Fim da duplicidade:** Módulo 02 não aplica mais MSI/USB/Nagle — cada
+   ajuste tem um único dono (10 = hardware, 12 = rede), sempre com backup.
+4. **Remoção verificada:** Edge/OneDrive só contam como removidos se o
+   executável sumir; se a build proteger, o relatório avisa sem mentir.
+5. **Métricas honestas:** contagem 1:1 de itens reais verificados, separada
+   dos ajustes aplicados — sem multiplicadores de marketing.
+6. **Avisos na tela do AME:** captura de tela (Win+Shift+S) sai com os apps
+   extremos, e a opção Edge/OneDrive alerta para baixar arquivos
+   "somente online" antes.
+
 ## Debloat Extremo estilo Atom (v3.4)
 
 Nova página no AME — **"Remoção pesada estilo Atom"** — com o Módulo 13:
