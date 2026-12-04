@@ -5,13 +5,11 @@
     Versao rigida pos-auditoria. Aplica SOMENTE ajustes reversiveis, cada um
     com o valor original gravado ANTES da alteracao em
     C:\BudaOS\Revert\Reverter-Modulo-10.cmd:
-      * MSI Mode apenas em classes com suporte real comprovado pelo driver
-        (Display, Net, SCSIAdapter/HDC, USB) e apenas quando a chave
-        MessageSignaledInterruptProperties ja existe (driver expoe MSI).
-      * Afinidade de IRQ REAL: Interrupt Management\Affinity Policy com
-        DevicePolicy=4 (SpecifiedProcessors) e mascara com todos os
-        processadores logicos EXCETO a CPU 0, nas classes Display/Net/
-        SCSIAdapter/HDC (exige reinicio; ignorado em CPU de 1 nucleo).
+      * MSI Mode EXCLUSIVAMENTE em GPU (Display) e placa de rede (Net),
+        sob decisao do Modulo 00 (Hardware Profiler) — nunca em todos os
+        dispositivos PCI — e apenas quando o driver expoe MSI.
+      * Afinidade de IRQ REAL nas mesmas classes: Affinity Policy com
+        DevicePolicy=4 e mascara fora da CPU 0 (exige reinicio).
       * USB sem economia (EnhancedPowerManagementEnabled/AllowIdleIrpInD3).
       * GpuPreference=2 (alto desempenho) para executaveis de jogos.
     A contagem de verificacoes e HONESTA: 1 ponto por item realmente lido
@@ -59,8 +57,20 @@ New-Item -ItemType Directory -Path (Join-Path $BudaRoot "Logs"), (Join-Path $Bud
 
 # 1. MSI Mode + Afinidade de IRQ (fora da CPU 0) em classes PCI suportadas
 Write-Host "  -> Calibrando dispositivos PCI (MSI Mode + afinidade de IRQ)... " -ForegroundColor Yellow
-$msiClasses = @("Display", "Net", "SCSIAdapter", "HDC", "USB")
-$affinityClasses = @("Display", "Net", "SCSIAdapter", "HDC")
+# GATE DO HARDWARE PROFILER (v3.6): MSI Mode EXCLUSIVAMENTE em GPU (Display)
+# e placa de rede (Net) — nunca em todos os dispositivos PCI. Sem perfil,
+# vale o mesmo padrao conservador.
+$msiClasses = @("Display", "Net")
+$affinityClasses = @("Display", "Net")
+$hwProfile = $null
+$hwProfilePath = Join-Path $BudaRoot "config\hardware-profile.json"
+if (Test-Path $hwProfilePath) { try { $hwProfile = Get-Content $hwProfilePath -Raw | ConvertFrom-Json } catch {} }
+if ($hwProfile -and $hwProfile.decisions.'performance.msiModeClasses') {
+    $msiClasses = @($hwProfile.decisions.'performance.msiModeClasses')
+    $affinityClasses = $msiClasses
+}
+$gpuPrefAllowed = $false
+if ($hwProfile) { $gpuPrefAllowed = [bool]$hwProfile.decisions.'performance.gpuPreferenceForGames' }
 $logicalCpus = [Environment]::ProcessorCount
 $pci = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like "PCI\*" }
 foreach ($dev in $pci) {
@@ -108,7 +118,12 @@ Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\USB" -Recurse -ErrorAction Si
     }
 }
 
-# 3. Perfil de GPU de alto desempenho para cada jogo detectado (com backup)
+# 3. Perfil de GPU de alto desempenho por jogo — SOMENTE notebook hibrido
+# (decisao do Profiler; em desktop, forcaria a dGPU ate em launcher/2D).
+if (-not $gpuPrefAllowed) {
+    Write-Host "  -> GpuPreference em massa pulada (Profiler: nao e notebook hibrido)." -ForegroundColor DarkGray
+}
+if ($gpuPrefAllowed) {
 Write-Host "  -> Criando perfil de alto desempenho por jogo detectado..." -ForegroundColor Yellow
 $gameRoots = @(
     "$env:ProgramFiles\Steam\steamapps\common",
@@ -138,6 +153,9 @@ foreach ($root in $gameRoots) {
             }
         }
 }
+
+}
+# (fim do gate GpuPreference)
 
 # 4. Auditoria de pontos do sistema (1 ponto por item real, sem multiplicador)
 Write-Host "  -> Auditando servicos, pacotes, tarefas, dispositivos e Registro..." -ForegroundColor Yellow

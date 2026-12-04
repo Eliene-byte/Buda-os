@@ -72,6 +72,29 @@ ame-playbook/
     ├── modules/  config/  native/  security/  reverts/  wallpapers/  profiles/
 ```
 
+## Hardware Profiler — decisões corretas por máquina (v3.6)
+
+O novo **Módulo 00** roda antes de todos e gera
+`C:\BudaOS\config\hardware-profile.json` detectando CPU (fabricante,
+geração Intel/Zen, SLAT/MBEC), GPU(s) (fabricante, arquitetura, driver,
+nível Vulkan estimado, integrada×dedicada) e se é notebook híbrido.
+Com isso, cada tweak só entra onde faz sentido — nada de travar PC antigo
+com ajuste de hardware novo:
+
+1. **VBS/HVCI automático:** CPU anterior à 8ª geração Intel / Zen 2 ou sem
+   MBEC → HVCI é desativado pelo Profiler e o Módulo 03 **respeita** (o
+   resto da Fortaleza continua). CPU moderna → HVCI ligado sem custo.
+2. **MSI Mode cirúrgico:** somente GPU (Display) e placa de rede (Net) —
+   nunca todos os dispositivos PCI.
+3. **GpuPreference=2 automático** para jogos apenas em **notebook híbrido**
+   (força a GPU dedicada); em desktop, nada de acordar a dGPU em launcher.
+4. **Ferramenta certa no relatório final:** Vulkan 1.3+ → **DXVK atual**;
+   Vulkan 1.1/1.2 → **DXVK-Legacy 1.10.3**; sem Vulkan útil → **Magpie (FSR)**,
+   com o motivo explicado no `BudaOS-Audit-Report.txt`.
+
+Sem perfil (falha de detecção), todos os módulos caem para o padrão
+conservador — nenhum ajuste pesado é forçado no escuro.
+
 ## Auditoria e Correções (v3.5 — "Rígido")
 
 Auditoria pública dos conflitos corrigiu 100% dos achados:

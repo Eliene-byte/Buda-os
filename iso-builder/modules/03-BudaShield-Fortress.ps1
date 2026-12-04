@@ -50,13 +50,24 @@ if (-not $Online) {
 # ==============================================================================
 # CAMADA 1: VBS + HVCI (Integridade de Memória por Hipervisor) + Credential Guard + DMA Guard
 # ==============================================================================
-Write-Host "  [1/10] Ativando VBS, HVCI (Memory Integrity), Credential Guard e Kernel DMA Protection..." -ForegroundColor Cyan
-reg add "$sysPrefix\Control\DeviceGuard" /v "EnableVirtualizationBasedSecurity" /t REG_DWORD /d 1 /f | Out-Null
-reg add "$sysPrefix\Control\DeviceGuard" /v "RequirePlatformSecurityFeatures" /t REG_DWORD /d 3 /f | Out-Null
-reg add "$sysPrefix\Control\DeviceGuard" /v "Locked" /t REG_DWORD /d 0 /f | Out-Null
-reg add "$sysPrefix\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Enabled" /t REG_DWORD /d 1 /f | Out-Null
-reg add "$sysPrefix\Control\DeviceGuard\Scenarios\CredentialGuard" /v "Enabled" /t REG_DWORD /d 1 /f | Out-Null
-reg add "$sysPrefix\Control\Lsa" /v "LsaCfgFlags" /t REG_DWORD /d 1 /f | Out-Null
+# GATE DO HARDWARE PROFILER (Modulo 00): em CPU antiga/sem MBEC, HVCI vira
+# emulacao lenta e causa stutter — o Profiler desativa e este modulo RESPEITA.
+$hwProfile = $null
+$hwProfilePath = Join-Path $PSScriptRoot "..\config\hardware-profile.json"
+if (Test-Path $hwProfilePath) { try { $hwProfile = Get-Content $hwProfilePath -Raw | ConvertFrom-Json } catch {} }
+$vbsAllowed = $true
+if ($hwProfile -and $hwProfile.decisions.'security.vbsHvciEnabled' -eq $false) { $vbsAllowed = $false }
+if ($vbsAllowed) {
+    Write-Host "  [1/10] Ativando VBS, HVCI (Memory Integrity), Credential Guard e Kernel DMA Protection..." -ForegroundColor Cyan
+    reg add "$sysPrefix\Control\DeviceGuard" /v "EnableVirtualizationBasedSecurity" /t REG_DWORD /d 1 /f | Out-Null
+    reg add "$sysPrefix\Control\DeviceGuard" /v "RequirePlatformSecurityFeatures" /t REG_DWORD /d 3 /f | Out-Null
+    reg add "$sysPrefix\Control\DeviceGuard" /v "Locked" /t REG_DWORD /d 0 /f | Out-Null
+    reg add "$sysPrefix\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Enabled" /t REG_DWORD /d 1 /f | Out-Null
+    reg add "$sysPrefix\Control\DeviceGuard\Scenarios\CredentialGuard" /v "Enabled" /t REG_DWORD /d 1 /f | Out-Null
+    reg add "$sysPrefix\Control\Lsa" /v "LsaCfgFlags" /t REG_DWORD /d 1 /f | Out-Null
+} else {
+    Write-Host "  [1/10] VBS/HVCI PULADO por decisao do Hardware Profiler (CPU antiga/sem MBEC — evita stutter). Demais camadas ativas." -ForegroundColor Yellow
+}
 reg add "$softPrefix\Policies\Microsoft\Windows\Kernel DMA Protection" /v "DeviceEnumerationPolicy" /t REG_DWORD /d 0 /f | Out-Null
 
 # Microsoft Vulnerable Driver Blocklist (Anti-BYOVD Rootkits)

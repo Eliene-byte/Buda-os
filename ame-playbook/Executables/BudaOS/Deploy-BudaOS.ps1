@@ -49,6 +49,11 @@ Checkpoint-Computer -Description "Antes_BudaOS_$EditionProfile" -RestorePointTyp
 reg export "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" "$TargetRoot\Backups\Lsa_Backup.reg" /y 2>&1 | Out-Null
 reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies" "$TargetRoot\Backups\Policies_Backup.reg" /y 2>&1 | Out-Null
 
+# 2.5 Hardware Profiler: decide VBS/MSI/GpuPreference/ferramenta por hardware real
+Write-Host "[2.5/7] Perfilando hardware (CPU/GPU) para decisoes corretas por maquina..." -ForegroundColor Yellow
+$profiler = Join-Path $TargetRoot "modules\00-HardwareProfiler.ps1"
+if (Test-Path $profiler) { & $profiler }
+
 # 3. Debloat cirurgico online (180+ pacotes, mantendo Store/Xbox se escolhido)
 Write-Host "[3/7] Removendo bloatware, telemetria e protocolos legados..." -ForegroundColor Yellow
 $debloat = Join-Path $TargetRoot "modules\01-Debloat-Offline.ps1"
@@ -102,6 +107,9 @@ $report = @"
 Data/Hora          : $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
 Sistema            : $($os.Caption) (Build $($os.BuildNumber)) x64
 Perfil aplicado    : $EditionProfile
+Hardware (Profiler): $(try { $hp = Get-Content (Join-Path $TargetRoot "config\hardware-profile.json") -Raw | ConvertFrom-Json; "CPU: $($hp.cpu.name) | GPU: $(($hp.gpus | ForEach-Object { $_.name }) -join ' + ') | Notebook hibrido: $($hp.system.hybridGraphics)" } catch { "perfil nao gerado" })
+Decisoes automaticas: $(try { "VBS/HVCI: $($hp.decisions.'security.vbsHvciEnabled') | MSI em: $(($hp.decisions.'performance.msiModeClasses') -join ',') | GpuPreference jogos: $($hp.decisions.'performance.gpuPreferenceForGames')" } catch { "n/d" })
+Ferramenta recomendada: $(try { "$($hp.decisions.recommendedOfflineTool) — $($hp.decisions.recommendedOfflineToolReason)" } catch { "n/d" })
 Suite instalada em : C:\BudaOS (modulos, native, security, reverts, wallpapers)
 Log completo       : C:\BudaOS\Logs\AME-Deploy.log
 Reversao           : C:\BudaOS\reverts\Restore-All-Defaults.ps1

@@ -66,6 +66,8 @@ if (Test-Path $cscPath) {
 
 # 3. Calibração Online de Performance & Hardware
 Write-Host "[3/8] Executando calibração de Hardware (MSI Mode, USB 8000Hz, Nirvana Power)..." -ForegroundColor Yellow
+$profilerMod = Join-Path $BudaRoot "modules\00-HardwareProfiler.ps1"
+if (Test-Path $profilerMod) { & $profilerMod }
 $perfMod = Join-Path $BudaRoot "modules\02-Performance-Nirvana.ps1"
 if (Test-Path $perfMod) { & $perfMod -Online }
 # Hardware com backup (MSI/IRQ/USB) e ZeroPing por interface — unicos aplicadores
