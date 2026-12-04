@@ -100,6 +100,18 @@ foreach ($el in $xml.Playbook.ChildNodes) {
 }
 if (-not $orderBad) { Ok "Ordem da raiz no molde Atlas (parser sequencial do AME)" }
 $allowedPage = @("RadioPage","CheckboxPage","RadioImagePage","InfoPage")
+
+# Regra real do AME Beta (mensagem oficial): RadioPage com TopLine E BottomLine = max. 2 opcoes.
+foreach ($pg in $xml.Playbook.FeaturePages.ChildNodes) {
+    if ($pg.NodeType -ne 'Element') { continue }
+    $hasTop = $null -ne $pg.SelectSingleNode('TopLine')
+    $hasBot = $null -ne $pg.SelectSingleNode('BottomLine')
+    $opts = $pg.SelectSingleNode('Options')
+    $n = if ($opts) { @($opts.ChildNodes | Where-Object { $_.NodeType -eq 'Element' }).Count } else { 0 }
+    if ($pg.LocalName -like 'Radio*' -and $hasTop -and $hasBot -and $n -gt 2) {
+        Bad "RadioPage com TopLine e BottomLine tem $n opcoes (AME Beta exige no maximo 2)"
+    }
+}
 $allowedPageAttr = @("IsRequired","DefaultOption","Description","DependsOn","CheckDefaultBrowser")
 $allowedOpt = @("RadioOption","CheckboxOption","RadioImageOption")
 $seenNames = @{}
