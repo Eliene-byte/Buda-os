@@ -1,0 +1,27 @@
+# Node / Python / Build artifacts
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+out/
+.vite/
+*.log
+
+# ISO Builder working directories & large Windows images
+iso-workspace/
+mount/
+extract/
+output/
+*.iso
+!buda-toolbox/public/isos/
+!buda-toolbox/public/isos/*.iso
+*.wim
+*.esd
+*.swm
+*.vhd
+*.vhdx
+
+# OS metadata
+.DS_Store
+Thumbs.db

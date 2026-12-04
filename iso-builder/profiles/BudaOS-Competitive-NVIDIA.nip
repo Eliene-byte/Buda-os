@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BudaOS 10 Nirvana — Custom NVIDIA Profile Inspector (.nip)
+  Supera os perfis pagos do AtomOS Ultimate:
+    - Ultra Low Latency Mode (Pré-renderização = 1 frame direto na fila)
+    - Power Management = Prefer Maximum Performance (Sem quedas de clock P-State em gunfights)
+    - Shader Cache Size = Ilimitado / 100GB (Zero travamento compilando shaders DX12/UE5)
+    - Threaded Optimization = Auto/On | G-SYNC / VRR Global Compatível | CUDA Force P2 State = Off
+-->
+<ArrayOfProfile>
+  <Profile>
+    <ProfileName>Base Profile</ProfileName>
+    <Executeables />
+    <Settings>
+      <!-- Power management mode: Prefer maximum performance -->
+      <ProfileSetting>
+        <SettingNameInfo>Power management mode</SettingNameInfo>
+        <SettingID>274197361</SettingID>
+        <SettingValue>1</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- Low Latency Mode: On / Ultra -->
+      <ProfileSetting>
+        <SettingNameInfo>Maximum pre-rendered frames</SettingNameInfo>
+        <SettingID>8102046</SettingID>
+        <SettingValue>1</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- Shader Cache Size: 100 GB -->
+      <ProfileSetting>
+        <SettingNameInfo>Shader Cache - Cache Size</SettingNameInfo>
+        <SettingID>11306135</SettingID>
+        <SettingValue>104857600</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- Texture filtering - Quality: High performance -->
+      <ProfileSetting>
+        <SettingNameInfo>Texture filtering - Quality</SettingNameInfo>
+        <SettingID>13510289</SettingID>
+        <SettingValue>20</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- Threaded optimization: On -->
+      <ProfileSetting>
+        <SettingNameInfo>Threaded optimization</SettingNameInfo>
+        <SettingID>549528094</SettingID>
+        <SettingValue>1</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- CUDA - Force P2 State: Off (Libera clock total da VRAM GDDR6/GDDR6X) -->
+      <ProfileSetting>
+        <SettingNameInfo>CUDA - Force P2 State</SettingNameInfo>
+        <SettingID>1343646814</SettingID>
+        <SettingValue>0</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+      <!-- Ansel: Disabled (Remove hook desnecessário que reduz FPS em jogos competitivos) -->
+      <ProfileSetting>
+        <SettingNameInfo>Enable Ansel</SettingNameInfo>
+        <SettingID>277041152</SettingID>
+        <SettingValue>0</SettingValue>
+        <ValueType>Dword</ValueType>
+      </ProfileSetting>
+    </Settings>
+  </Profile>
+</ArrayOfProfile>

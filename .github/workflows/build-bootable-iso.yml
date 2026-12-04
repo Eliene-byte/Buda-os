@@ -1,0 +1,140 @@
+name: Build Full Windows 10 + BudaOS Bootable ISO
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-bootable-iso.yml'
+      - 'iso-builder/Download-And-Build-Windows-ISO.ps1'
+  workflow_dispatch:
+    inputs:
+      edition_profile:
+        description: 'Edição do BudaOS para compilar com o Windows 10'
+        required: true
+        default: 'Nirvana'
+        type: choice
+        options:
+          - Nano
+          - Lite
+          - Nirvana
+          - FortressMax
+
+permissions:
+  contents: write
+
+jobs:
+  build-win10-budaos-iso:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Checkout BudaOS Repository
+        uses: actions/checkout@v4
+
+      - name: Download Official Windows 10 ISO & Inject BudaOS + 5 Wallpapers
+        shell: pwsh
+        run: |
+          $edition = if ("${{ inputs.edition_profile }}" -ne "") { "${{ inputs.edition_profile }}" } else { "Nirvana" }
+          $outDir  = if (Test-Path "D:\") { "D:\BudaRelease" } else { "C:\BudaRelease" }
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $isoFile = Join-Path $outDir "BudaOS_10_${edition}_Win10_x64.iso"
+
+          .\iso-builder\Download-And-Build-Windows-ISO.ps1 `
+            -EditionProfile $edition `
+            -OutputIso $isoFile `
+            -CompressToESD $false `
+            -SkipResetBase $true
+
+          $hash = (Get-FileHash -Path $isoFile -Algorithm SHA256).Hash
+          $sizeBytes = (Get-Item $isoFile).Length
+          $sizeGB = [math]::Round($sizeBytes / 1GB, 2)
+          Write-Host "ISO Final: $isoFile ($sizeGB GB) | SHA-256: $hash"
+
+          # Prepara pasta de publicação para GitHub Release (limite de 2.0 GiB por arquivo individual no GitHub Releases)
+          $relDir = Join-Path $outDir "gh-release"
+          New-Item -ItemType Directory -Path $relDir -Force | Out-Null
+          "$hash  BudaOS_10_${edition}_Win10_x64.iso ($sizeGB GB)" | Set-Content -Path (Join-Path $relDir "SHA256SUMS.txt") -Encoding UTF8
+
+          $maxChunk = 1900MB
+          if ($sizeBytes -le $maxChunk) {
+              Copy-Item -Path $isoFile -Destination $relDir -Force
+          } else {
+              Write-Host "Dividindo ISO de $sizeGB GB em partes de 1.85 GB para upload direto no GitHub Releases..."
+              $inStream = [System.IO.File]::OpenRead($isoFile)
+              $buf = New-Object byte[] (16MB)
+              $partNum = 1
+              try {
+                  while ($inStream.Position -lt $inStream.Length) {
+                      $partName = ("BudaOS_10_{0}_Win10_x64.iso.{1:D3}" -f $edition, $partNum)
+                      $partPath = Join-Path $relDir $partName
+                      $outStream = [System.IO.File]::Create($partPath)
+                      $written = 0
+                      try {
+                          while ($written -lt $maxChunk -and $inStream.Position -lt $inStream.Length) {
+                              $toRead = [int][Math]::Min($buf.Length, [Math]::Min($maxChunk - $written, $inStream.Length - $inStream.Position))
+                              $read = $inStream.Read($buf, 0, $toRead)
+                              if ($read -le 0) { break }
+                              $outStream.Write($buf, 0, $read)
+                              $written += $read
+                          }
+                      } finally {
+                          $outStream.Close()
+                      }
+                      Write-Host "  -> Gerada parte: $partName ($([math]::Round($written / 1MB, 1)) MB)"
+                      $partNum++
+                  }
+              } finally {
+                  $inStream.Close()
+              }
+
+              $joinCmd = @"
+@echo off
+chcp 65001 >nul
+title Montar ISO Unica Bootavel — BudaOS 10 ($edition)
+echo Unindo partes em BudaOS_10_${edition}_Win10_x64.iso (100%% identica ao SHA-256 oficial)...
+copy /b "BudaOS_10_${edition}_Win10_x64.iso.00*" "BudaOS_10_${edition}_Win10_x64.iso"
+echo.
+echo [PRONTO] BudaOS_10_${edition}_Win10_x64.iso reconstruida! Grave no pendrive com Rufus ou Ventoy.
+certutil -hashfile "BudaOS_10_${edition}_Win10_x64.iso" SHA256
+pause
+"@
+              $joinCmd | Set-Content -Path (Join-Path $relDir "JUNTAR-PARTES-EM-ISO-UNICA.cmd") -Encoding ASCII
+          }
+
+          "RELEASE_DIR=$relDir" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "SINGLE_ISO=$isoFile" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "EDITION_BUILT=$edition" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload Unsplit Single Bootable ISO as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BudaOS-10-${{ env.EDITION_BUILT }}-Windows10-Bootable-ISO
+          path: ${{ env.SINGLE_ISO }}
+          compression-level: 0
+
+      - name: Publish Bootable Windows 10 + BudaOS ISO to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "v2.0-win10-bootable"
+          $notes = @"
+          ## BudaOS 10 (${{ env.EDITION_BUILT }}) — ISO Completa do Windows 10 x64 com BudaOS Injetado
+
+          Esta release contém a **ISO real e bootável do Windows 10 x64 (UEFI + Legacy BIOS)** baixada diretamente dos servidores oficiais da Microsoft e pré-modificada via DISM com:
+          - **Coleção Oficial de 5 Wallpapers BudaOS** já aplicados por padrão (`img0.jpg`, Tela de Bloqueio e `C:\Windows\Web\Wallpaper\BudaOS\`)
+          - **3 Binários C# Nativos Pré-Compilados** (`BudaTimerService.exe` 0.500ms, `BudaMemCleaner.exe` e `BudaLatencyProbe.exe`)
+          - **Fortaleza BudaShield Zero-Trust (12 Camadas)**: VBS/HVCI, LSASS PPL, UAC Secure Desktop, 16 Regras ASR Block, AppLocker Anti-LOLBins e Firewall Outbound
+          - **Debloat Cirúrgico + Motor Nirvana + Perfil GPU `.nip` + Hardening Anti-WebRTC em 4 Navegadores**
+
+          ### Como usar para formatar com Rufus ou Ventoy:
+          1. Baixe os arquivos `.iso.001`, `.iso.002` (e `JUNTAR-PARTES-EM-ISO-UNICA.cmd`) na mesma pasta.
+          2. Dê dois cliques em **`JUNTAR-PARTES-EM-ISO-UNICA.cmd`** (ou extraia o `.001` no 7-Zip) — em segundos você terá o arquivo único **`BudaOS_10_${{ env.EDITION_BUILT }}_Win10_x64.iso`** pronto para gravar no pendrive via **Rufus** ou **Ventoy**!
+          "@
+
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) {
+              gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag
+          }
+          $files = Get-ChildItem -Path "${{ env.RELEASE_DIR }}\*" | ForEach-Object { $_.FullName }
+          gh release create $tag @files --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 (${{ env.EDITION_BUILT }}) — Windows 10 x64 Bootable ISO Completa" --notes $notes

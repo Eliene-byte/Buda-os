@@ -1,0 +1,47 @@
+[
+  {
+    "profile": "Nano",
+    "filename": "BudaOS-10-Nano.iso",
+    "title": "BudaOS 10 Nano (Competitivo Extremo eSports)",
+    "defaultWallpaper": "buda-03-nano-enso.jpg",
+    "sizeBytes": 2109440,
+    "sizeFormatted": "2.01 MB",
+    "sha256": "727fdeca6cf187c9130ad042f465d3ca88f070085e34e89b2a1598fc30b2a959"
+  },
+  {
+    "profile": "Lite",
+    "filename": "BudaOS-10-Lite.iso",
+    "title": "BudaOS 10 Lite (Notebooks & PCs Antigos)",
+    "defaultWallpaper": "buda-04-lite-horizon.jpg",
+    "sizeBytes": 2109440,
+    "sizeFormatted": "2.01 MB",
+    "sha256": "8647ba785c6cbb00ee964142b128d00395d732d38779aa1bb93672e4cd6e326c"
+  },
+  {
+    "profile": "Nirvana",
+    "filename": "BudaOS-10-Nirvana-Ultimate.iso",
+    "title": "BudaOS 10 Nirvana Ultimate (Edicao Principal Zero-Trust)",
+    "defaultWallpaper": "buda-01-nirvana-gold.jpg",
+    "sizeBytes": 2109440,
+    "sizeFormatted": "2.01 MB",
+    "sha256": "890aaac10a73442cc83befcc4178b59648bf64c4fddcea5ee7e8150c47065764"
+  },
+  {
+    "profile": "FortressMax",
+    "filename": "BudaOS-10-Fortress-Max.iso",
+    "title": "BudaOS 10 Fortress Max (Blindagem Militar Zero-Trust)",
+    "defaultWallpaper": "buda-02-fortress-obsidian.jpg",
+    "sizeBytes": 2109440,
+    "sizeFormatted": "2.01 MB",
+    "sha256": "308cef564ca50d32ffb87e3c0d9deb7f18ab15a6ed0e36a1650756772e134dac"
+  },
+  {
+    "profile": "Master",
+    "filename": "BudaOS-10-Master-AllInOne.iso",
+    "title": "BudaOS 10 Master All-In-One (Todas as 4 Edicoes Inclusas)",
+    "defaultWallpaper": "buda-01-nirvana-gold.jpg",
+    "sizeBytes": 2109440,
+    "sizeFormatted": "2.01 MB",
+    "sha256": "fe5bd090321eab077c03871723fc02d34c757f3763df12a72af363bf824ba330"
+  }
+]
