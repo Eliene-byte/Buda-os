@@ -61,7 +61,7 @@ if ($sizeBytes -le $maxChunk) {
                 while ($written -lt $maxChunk -and $inStream.Position -lt $inStream.Length) {
                     $remChunk = $maxChunk - $written
                     $remFile  = $inStream.Length - $inStream.Position
-                    $toRead   = [int][Math]::Min($buf.Length, [Math]::Min($remChunk, $remFile))
+                    $toRead   = [int][Math]::Min([long]$buf.Length, [Math]::Min([long]$remChunk, [long]$remFile))
                     $read     = $inStream.Read($buf, 0, $toRead)
                     if ($read -le 0) { break }
                     $outStream.Write($buf, 0, $read)
