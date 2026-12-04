@@ -102,6 +102,18 @@ if ($ImageIndex -le 0) {
     $preferred = $allImages | Where-Object { $_.ImageName -match "IoT Enterprise LTSC|Enterprise LTSC|Pro$" -and $_.ImageName -notmatch "N$" } | Select-Object -Last 1
     $ImageIndex = if ($preferred) { $preferred.ImageIndex } else { 1 }
 }
+
+# TRAVA DE SEGURANCA DE ARQUITETURA: o BudaOS e somente x64.
+# (Uma ISO x86 da Microsoft ja foi selecionada por engano no passado — nunca mais.)
+$imgInfo = $allImages | Where-Object ImageIndex -eq $ImageIndex
+$archText = "$($imgInfo.Architecture)"
+if ($archText -and $archText -notmatch 'x64|AMD64|9') {
+    throw "Arquitetura incompativel detectada ('$archText'). O BudaOS exige ISO Windows x64 — abortando."
+}
+if (-not (Test-Path (Join-Path $ExtractDir "efi\boot\bootx64.efi"))) {
+    throw "Arquivo efi\boot\bootx64.efi ausente na midia extraida — esta ISO nao e x64. Abortando."
+}
+Write-Host "      [OK] Arquitetura x64 confirmada (bootx64.efi presente)." -ForegroundColor Green
 Write-Host "      -> Selecionado Índice $ImageIndex : $(($allImages | Where-Object ImageIndex -eq $ImageIndex).ImageName)" -ForegroundColor Green
 
 # Libera ~5 GB no runner apagando a ISO fonte ja extraida (otimizacao critica de disco em CI)

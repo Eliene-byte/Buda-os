@@ -47,8 +47,12 @@ try {
         $msdlOut = & $msdlExe --id 2618 --lang "Brazilian Portuguese" --no-contribute 2>&1 | Out-String
         $matches = [regex]::Matches($msdlOut, 'https://\S+')
         foreach ($m in $matches) {
-            if ($m.Value -match 'x64|64' -or $matches.Count -eq 1) {
-                $candidateUrls.Add($m.Value.Trim())
+            $u = $m.Value.Trim().TrimEnd('"', "'", ')', ']', ',')
+            # Aceita SOMENTE links x64 explicitos no nome do arquivo.
+            # (A versao anterior aceitava '64' em qualquer parte da URL — o token
+            #  aleatorio do link x32 continha '64' e a ISO 32 bits era baixada!)
+            if ($u -match '[_-]x64' -and $u -notmatch 'x86|[_-]x32|32-bit') {
+                $candidateUrls.Add($u)
             }
         }
     }
