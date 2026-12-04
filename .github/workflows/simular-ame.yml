@@ -25,7 +25,7 @@ jobs:
       - name: Rodar AmeSimulator em todos os testes + playbook completo da Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: powershell
+        shell: pwsh
         run: |
           $reportFile = Join-Path $env:RUNNER_TEMP "sim-report.md"
           "# Simulador AME — resultado do carregamento simulado" | Set-Content $reportFile -Encoding UTF8
