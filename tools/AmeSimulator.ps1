@@ -103,15 +103,19 @@ else {
         if ($page.Options) {
             foreach ($opt in $page.Options.ChildNodes) {
                 if ($opt.NodeType -ne 'Element') { continue }
-                if ($opt.Name -notin $allowedOpt) { Bad "$($page.Name): opcao desconhecida <$($opt.Name)>"; continue }
-                if (-not $opt.Text -or -not $opt.Name) { Bad "$($page.Name)/$($opt.Name): opcao sem <Text> ou <Name>" }
-                if ($opt.Name -eq 'CheckboxOption') {
+                $tag = $opt.LocalName
+                $nameNode = $opt.SelectSingleNode('Name')
+                $textNode = $opt.SelectSingleNode('Text')
+                $optName = if ($nameNode) { $nameNode.InnerText } else { '' }
+                if ($tag -notin $allowedOpt) { Bad "$($page.Name): opcao desconhecida <$tag>"; continue }
+                if (-not $textNode -or -not $nameNode) { Bad "$($page.Name)/$tag: opcao sem <Text> ou <Name>" }
+                if ($tag -eq 'CheckboxOption') {
                     $ic = $opt.GetAttribute('IsChecked')
-                    if ($ic -and $ic -notin @('true','false')) { Bad "CheckboxOption $($opt.Name): IsChecked invalido '$ic'" }
+                    if ($ic -and $ic -notin @('true','false')) { Bad "CheckboxOption ${optName}: IsChecked invalido '$ic'" }
                 }
-                if ($seenNames.ContainsKey($opt.Name.InnerText)) { Bad "Nome de opcao DUPLICADO: $($opt.Name.InnerText)" }
-                $seenNames[$opt.Name.InnerText] = $true
-                $optNames += $opt.Name.InnerText
+                if ($seenNames.ContainsKey($optName)) { Bad "Nome de opcao DUPLICADO: $optName" }
+                $seenNames[$optName] = $true
+                $optNames += $optName
             }
         }
         if ($page.Name -eq 'RadioPage') {
