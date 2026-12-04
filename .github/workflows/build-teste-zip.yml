@@ -1,0 +1,51 @@
+name: Teste-N/O — nosso conf em ZIP criptografado (como o Atlas)
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-teste-zip.yml'
+      - 'teste-minimo/fontes-teste-i/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-zip:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gerar Teste-N (ZIP ZipCrypto) e Teste-O (ZIP AES-256)
+        shell: pwsh
+        run: |
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $stage = Join-Path $env:RUNNER_TEMP "tz"; New-Item -ItemType Directory -Force "$stage\Configuration" | Out-Null
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.conf" "$stage\playbook.conf" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$stage\playbook.png" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\Configuration\main.yml" "$stage\Configuration\main.yml" -Force
+          $outDir = Join-Path $env:RUNNER_TEMP "out"; New-Item -ItemType Directory -Force $outDir | Out-Null
+          Push-Location $stage
+          & $seven a -tzip -mx=9 -p"malte" "$outDir\Teste-N.apbx" "playbook.conf" "playbook.png" "Configuration\main.yml" | Out-Null
+          & $seven a -tzip -mx=9 -mem=AES256 -p"malte" "$outDir\Teste-O.apbx" "playbook.conf" "playbook.png" "Configuration\main.yml" | Out-Null
+          Pop-Location
+          & $seven l -pmalte "$outDir\Teste-N.apbx" | Select-Object -First 18
+          & $seven l -pmalte "$outDir\Teste-O.apbx" | Select-Object -First 18
+          "OUT_DIR=$outDir" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Publicar na release teste-zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "teste-zip"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Teste-N = nosso playbook.conf minimo (o do Teste-C) em ZIP ZipCrypto senha malte (formato EXATO do Atlas oficial, que abre no AME). Teste-O = mesmo conteudo em ZIP AES-256. Se o N abrir, o AME em questao so aceita ZIP — e o BudaOS passa a ser empacotado assim."
+          $nf = Join-Path $env:RUNNER_TEMP "notes.md"; $notes | Set-Content $nf -Encoding UTF8
+          gh release create $tag "$env:OUT_DIR\Teste-N.apbx" "$env:OUT_DIR\Teste-O.apbx" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "Teste-N/O (ZIP como Atlas) — diagnostico" --notes-file $nf
