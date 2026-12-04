@@ -10,6 +10,7 @@ on:
       - 'ame-playbook/Executables/BudaOS/modules/00-HardwareProfiler.ps1'
       - 'ame-playbook/Executables/BudaOS/modules/10-UltraGamer-Engine.ps1'
       - 'ame-playbook/Executables/BudaOS/native/*.cs'
+      - 'ame-playbook/playbook.conf'
       - 'iso-builder/native/*.cs'
   workflow_dispatch:
 
@@ -24,6 +25,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Teste 0 — playbook.conf no parser XML real do .NET ([xml])
+        shell: powershell
+        run: |
+          $xml = [xml](Get-Content "ame-playbook\playbook.conf" -Raw)
+          $radio = $xml.Playbook.FeaturePages.RadioPage
+          Write-Host "conf OK: versao $($xml.Playbook.Version) | RadioPage Default=$($radio.DefaultOption) | TopLine='$($radio.TopLine.Text)' | BottomLine='$($radio.BottomLine.Text)' | opcoes=$($radio.Options.RadioOption.Count)"
+          $pages = @($xml.Playbook.FeaturePages.ChildNodes | Where-Object { $_.NodeType -eq 'Element' })
+          Write-Host "FeaturePages: $($pages.Count) paginas: $($pages.Name -join ', ')"
 
       - name: Teste 1 — Parser REAL do Windows PowerShell 5.1 em todos os scripts
         shell: powershell
