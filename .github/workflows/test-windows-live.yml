@@ -1,0 +1,113 @@
+name: Teste AO VIVO em Windows Real (Parser + DryRun + Profiler)
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/test-windows-live.yml'
+      - 'ame-playbook/Executables/BudaOS/Test-BudaProfiler.ps1'
+      - 'ame-playbook/Executables/BudaOS/modules/00-HardwareProfiler.ps1'
+      - 'ame-playbook/Executables/BudaOS/modules/10-UltraGamer-Engine.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Teste 1 — Parser REAL do Windows PowerShell 5.1 em todos os scripts
+        shell: powershell
+        run: |
+          $out = @()
+          $fail = 0
+          Get-ChildItem -Recurse -Filter *.ps1 -Path "ame-playbook\Executables\BudaOS", "iso-builder\modules" | ForEach-Object {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors -and $errors.Count -gt 0) {
+              $fail++
+              $out += "FALHA SINTAXE: $($_.FullName)"
+              $errors | ForEach-Object { $out += "   linha $($_.Extent.StartLineNumber): $($_.Message)" }
+            } else {
+              $out += "OK parser PS5.1: $($_.Name)"
+            }
+          }
+          $out += "RESULTADO PARSER: $fail arquivo(s) com erro de sintaxe"
+          $out | Set-Content -Path "$env:RUNNER_TEMP\test1-parser.txt" -Encoding UTF8
+          $out | ForEach-Object { Write-Host $_ }
+          if ($fail -gt 0) { exit 1 }
+
+      - name: Teste 2 — Dry-Run (Test-BudaProfiler.ps1) executado no Windows real
+        shell: powershell
+        run: |
+          & "ame-playbook\Executables\BudaOS\Test-BudaProfiler.ps1" *>&1 |
+            Tee-Object -FilePath "$env:RUNNER_TEMP\test2-dryrun.txt"
+          $sim = Join-Path ([Environment]::GetFolderPath("Desktop")) "simulacao-hardware.txt"
+          if (Test-Path $sim) {
+            Write-Host "`n--- simulacao-hardware.txt GERADO na Area de Trabalho da VM ---"
+            Get-Content $sim | ForEach-Object { Write-Host $_ }
+            Copy-Item $sim "$env:RUNNER_TEMP\simulacao-hardware.txt" -Force
+          } else {
+            Write-Host "FALHA: simulacao-hardware.txt nao foi gerado"
+            exit 1
+          }
+
+      - name: Teste 3 — Modulo 00 (Profiler) real gerando hardware-profile.json na VM
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path "C:\BudaOS\modules", "C:\BudaOS\config", "C:\BudaOS\Logs" -Force | Out-Null
+          Copy-Item "ame-playbook\Executables\BudaOS\modules\00-HardwareProfiler.ps1" "C:\BudaOS\modules\" -Force
+          Copy-Item "ame-playbook\Executables\BudaOS\config\*.json" "C:\BudaOS\config\" -Force
+          & "C:\BudaOS\modules\00-HardwareProfiler.ps1" *>&1 |
+            Tee-Object -FilePath "$env:RUNNER_TEMP\test3-profiler.txt"
+          $prof = "C:\BudaOS\config\hardware-profile.json"
+          if (-not (Test-Path $prof)) { Write-Host "FALHA: hardware-profile.json nao gerado"; exit 1 }
+          $j = Get-Content $prof -Raw | ConvertFrom-Json
+          Write-Host "`n--- DECISOES NA VM WINDOWS REAL ---"
+          Write-Host "CPU: $($j.cpu.name) | gen Intel=$($j.cpu.intelGeneration) Zen=$($j.cpu.amdZenGeneration)"
+          Write-Host "VBS/HVCI habilitado: $($j.decisions.'security.vbsHvciEnabled')"
+          Write-Host "MSI classes: $($j.decisions.'performance.msiModeClasses' -join ', ')"
+          Write-Host "GpuPreference jogos: $($j.decisions.'performance.gpuPreferenceForGames')"
+          Write-Host "Ferramenta recomendada: $($j.decisions.recommendedOfflineTool)"
+          $msi = @($j.decisions.'performance.msiModeClasses')
+          if ($msi | Where-Object { $_ -notin @("Display","Net") }) { Write-Host "FALHA: MSI fora de GPU/Rede"; exit 1 }
+          Write-Host "ASSERCOES DO PROFILER: OK (MSI restrito a GPU/Rede, JSON valido)"
+
+      - name: Publicar relatorio completo como Issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $body = Join-Path $env:RUNNER_TEMP "relatorio.md"
+          $lines = @("# Teste AO VIVO em Windows real (VM GitHub Actions)", "", "Data: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') UTC-ish | Runner: windows-latest", "")
+          foreach ($f in @("test1-parser.txt","test2-dryrun.txt","test3-profiler.txt")) {
+            $path = Join-Path $env:RUNNER_TEMP $f
+            $lines += "## $f"
+            $lines += '```'
+            if (Test-Path $path) { $lines += (Get-Content $path -Total 120) } else { $lines += "(arquivo nao gerado — etapa falhou antes)" }
+            $lines += '```'
+            $lines += ""
+          }
+          $lines += "Gerado automaticamente pela esteira test-windows-live.yml — VM Windows descartavel."
+          $lines -join "`n" | Set-Content -Path $body -Encoding UTF8
+          gh issue create --repo ${{ github.repository }} --title "Teste AO VIVO Windows (Parser+DryRun+Profiler) — $(Get-Date -Format 'yyyy-MM-dd HH:mm')" --body-file $body
+
+      - name: Upload de artefatos do teste
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: teste-windows-ao-vivo
+          path: |
+            ${{ runner.temp }}\test1-parser.txt
+            ${{ runner.temp }}\test2-dryrun.txt
+            ${{ runner.temp }}\test3-profiler.txt
+            ${{ runner.temp }}\simulacao-hardware.txt
+          if-no-files-found: ignore
