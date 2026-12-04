@@ -223,7 +223,7 @@ export function App() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-zinc-950 text-xs font-medium hover:bg-zinc-200 transition"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Baixar ISO Real (3.2 GB)</span>
+              <span>Baixar ISO Real x64 (4.64 GB)</span>
             </a>
           </div>
         </div>
