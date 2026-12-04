@@ -1,0 +1,53 @@
+name: Teste-S/T/U — dissecar o playbook.conf (ZIP tipo Atlas)
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-teste-stu.yml'
+      - 'teste-minimo/fontes-teste-stu/**'
+      - 'teste-minimo/fontes-teste-i/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-stu:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gerar Teste-S/T/U em ZIP ZipCrypto
+        shell: pwsh
+        run: |
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $tmp = Join-Path $env:RUNNER_TEMP "stu"; $outDir = Join-Path $env:RUNNER_TEMP "out"
+          New-Item -ItemType Directory -Force $tmp, $outDir | Out-Null
+          foreach ($t in @("S","T","U")) {
+            $s = "$tmp\stage$t"; New-Item -ItemType Directory -Force "$s\Configuration" | Out-Null
+            Copy-Item "teste-minimo\fontes-teste-stu\playbook-$t.conf" "$s\playbook.conf" -Force
+            Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$s\playbook.png" -Force
+            Copy-Item "teste-minimo\fontes-teste-i\Configuration\main.yml" "$s\Configuration\main.yml" -Force
+            Push-Location $s
+            & $seven a -tzip -mx=9 -p"malte" "$outDir\Teste-$t.apbx" "playbook.conf" "playbook.png" "Configuration\main.yml" | Out-Null
+            Pop-Location
+            Write-Host "Teste-$t`: $((Get-Item "$outDir\Teste-$t.apbx").Length) bytes"
+          }
+          "OUT_DIR=$outDir" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Publicar na release teste-stu
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "teste-stu"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Dissecacao do playbook.conf (todos ZIP ZipCrypto senha malte, sem BOM, nosso icone + nosso main.yml): Teste-S = nosso conf + RadioPage estilo Atlas (IsRequired/DefaultOption/Description + TopLine/BottomLine). Teste-T = nosso conf com a RadioPage OFICIAL do Atlas colada verbatim. Teste-U = conf OFICIAL do Atlas com a NOSSA RadioPage pelada no lugar das paginas. Ordem: S, T, U."
+          $nf = Join-Path $env:RUNNER_TEMP "notes.md"; $notes | Set-Content $nf -Encoding UTF8
+          gh release create $tag "$env:OUT_DIR\Teste-S.apbx" "$env:OUT_DIR\Teste-T.apbx" "$env:OUT_DIR\Teste-U.apbx" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "Teste-S/T/U (dissecar conf) — diagnostico" --notes-file $nf
