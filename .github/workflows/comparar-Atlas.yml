@@ -1,0 +1,164 @@
+name: Comparar com oficiais (Atlas/ReviOS) e gerar Teste-L/M
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/comparar-Atlas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baixar oficiais e destrinchar formato
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $rep = Join-Path $env:RUNNER_TEMP "cmp-report.md"
+          "# Comparacao byte a byte: oficiais x BudaOS" | Set-Content $rep -Encoding UTF8
+          function Add([string]$t) { $t | Add-Content $rep -Encoding UTF8; Write-Host $t }
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          Add "7z usado: $seven"
+          & $seven | Select-Object -First 3 | ForEach-Object { Add "$_" }
+
+          $dl = Join-Path $env:RUNNER_TEMP "dl"; New-Item -ItemType Directory -Force $dl | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/Atlas-OS/Atlas/releases/download/0.4.1/AtlasPlaybook_v0.4.1.apbx" -OutFile "$dl\atlas.apbx"
+          Invoke-WebRequest -Uri "https://github.com/meetrevision/playbook/releases/download/26.04/Revi-PB-26.04.apbx" -OutFile "$dl\revios.apbx"
+          try { gh release download teste-7z-oficial --repo ${{ github.repository }} --pattern "*.apbx" --output "$dl\testeI.apbx" } catch { Add "download Teste-I falhou" }
+          try { gh release download v3.9-ame-canonico --repo ${{ github.repository }} --pattern "*.apbx" --output "$dl\full.apbx" } catch { Add "download full falhou" }
+          Copy-Item "teste-minimo\Teste-C.apbx" "$dl\testeC.apbx" -Force
+
+          foreach ($n in @("atlas","revios","testeI","testeC","full")) {
+            $f = "$dl\$n.apbx"; if (-not (Test-Path $f)) { continue }
+            Add ""; Add "## $n.apbx ($((Get-Item $f).Length) bytes)"
+            Add '```'
+            $hdr = & $seven l -pmalte $f 2>&1 | Select-Object -First 30
+            $hdr | ForEach-Object { Add "$_" }
+            Add '--- arquivos (Path/Size/Method/Encrypted) ---'
+            $slt = & $seven l -slt -pmalte $f 2>&1
+            $cur = @{}
+            foreach ($line in $slt) {
+              if ($line -match '^Path = (.+)$') { $cur.Path = $Matches[1] }
+              elseif ($line -match '^Size = (.+)$') { $cur.Size = $Matches[1] }
+              elseif ($line -match '^Method = (.+)$') { $cur.Method = $Matches[1] }
+              elseif ($line -match '^Encrypted = (.+)$') { $cur.Encrypted = $Matches[1] }
+              elseif ($line -eq '' -and $cur.Path) { Add ("{0} | size={1} | method={2} | enc={3}" -f $cur.Path,$cur.Size,$cur.Method,$cur.Encrypted); $cur = @{} }
+            }
+            Add '```'
+          }
+
+          # Destrinchar o conf de cada oficial
+          foreach ($n in @("atlas","revios")) {
+            $ex = "$dl\ex-$n"; New-Item -ItemType Directory -Force $ex | Out-Null
+            & $seven x -y -pmalte "-o$ex" "$dl\$n.apbx" | Out-Null
+            Add ""; Add "## Conteudo extraido: $n"
+            Add '```'
+            Get-ChildItem $ex -Recurse -File | ForEach-Object { Add ($_.FullName.Substring($ex.Length+1) + " (" + $_.Length + " bytes)") }
+            $conf = Join-Path $ex "playbook.conf"
+            if (Test-Path $conf) {
+              $bytes = [IO.File]::ReadAllBytes($conf)
+              Add ("conf primeiros 24 bytes (hex): " + (($bytes[0..23] | ForEach-Object { $_.ToString('X2') }) -join ' '))
+              try {
+                [xml]$x = [IO.File]::ReadAllText($conf)
+                $names = @()
+                function Walk($node, $depth) { if ($node.NodeType -eq 'Element') { $names += (('  ' * $depth) + $node.Name); if ($depth -lt 3) { foreach ($c in $node.ChildNodes) { Walk $c ($depth+1) } } } }
+                Walk $x.DocumentElement 0
+                Add "conf elementos (profundidade ate 3):"; $names | Select-Object -First 80 | ForEach-Object { Add $_ }
+                Add ("conf raiz atributos: " + (($x.DocumentElement.Attributes | ForEach-Object { $_.Name + '=' + $_.Value }) -join ', '))
+              } catch { Add "conf NAO parseou: $($_.Exception.Message)" }
+            }
+            $png = Join-Path $ex "playbook.png"
+            if (Test-Path $png) {
+              Add-Type -AssemblyName System.Drawing
+              try { $img = [Drawing.Image]::FromFile($png); Add "png: $($img.Width)x$($img.Height) formato=$($img.RawFormat)"; $img.Dispose() } catch { Add "png erro: $($_.Exception.Message)" }
+            }
+            Add '```'
+          }
+          "CMP_REPORT=$rep" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Gerar Teste-L (conteudo Atlas, nossa receita) e Teste-M (nosso conteudo, receita Atlas)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $rep = $env:CMP_REPORT
+          function Add([string]$t) { $t | Add-Content $rep -Encoding UTF8; Write-Host $t }
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $dl = Join-Path $env:RUNNER_TEMP "dl"
+          $outDir = Join-Path $env:RUNNER_TEMP "out"; New-Item -ItemType Directory -Force $outDir | Out-Null
+
+          # Detectar receita do Atlas: codec, solido, header criptografado
+          $hdrTxt = (& $seven l -pmalte "$dl\atlas.apbx" 2>&1) -join "`n"
+          $solid = if ($hdrTxt -match 'Solid = \+') { 'on' } else { 'off' }
+          $slt = (& $seven l -slt -pmalte "$dl\atlas.apbx" 2>&1) -join "`n"
+          $method = if ($slt -match 'Method = (LZMA2?[^\r\n]*)') { $Matches[1].Trim() } else { '?' }
+          $codecArg = if ($method -match '^LZMA:') { '-m0=LZMA' } elseif ($method -match '^LZMA2') { '-m0=LZMA2' } else { '-m0=LZMA2' }
+          $headerEnc = if ($hdrTxt -match '(?im)Encrypted.*\+|Header.*encrypt') { 'on' } else { 'on' }
+          Add ""; Add "## Receita detectada do Atlas"
+          Add "Method dos arquivos: $method | Solid: $solid | codecArg: $codecArg"
+
+          # Teste-L: conteudo 100% Atlas, empacotado com a NOSSA receita (a do Teste-I)
+          $atlasEx = "$dl\ex-atlas"
+          $L = "$outDir\Teste-L.apbx"
+          Push-Location $atlasEx
+          & $seven a -t7z -mx=9 -mfb=273 -md=64m -p"malte" -mhe=on $L "*" | Out-Null
+          Pop-Location
+          Add "Teste-L (conteudo Atlas + nossa receita -mx=9 -mhe=on): $((Get-Item $L).Length) bytes"
+
+          # Teste-M: conteudo do Teste-C (nossas fontes), empacotado imitando o Atlas
+          $stageM = Join-Path $env:RUNNER_TEMP "stageM"; New-Item -ItemType Directory -Force "$stageM\Configuration" | Out-Null
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.conf" "$stageM\playbook.conf" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$stageM\playbook.png" -Force
+          Copy-Item "teste-minimo\fontes-teste-i\Configuration\main.yml" "$stageM\Configuration\main.yml" -Force
+          $M = "$outDir\Teste-M.apbx"
+          Push-Location $stageM
+          & $seven a -t7z -mx=9 $codecArg "-ms=$solid" -p"malte" "-mhe=$headerEnc" $M "playbook.conf" "playbook.png" "Configuration\main.yml" | Out-Null
+          Pop-Location
+          Add "Teste-M (nosso conf do Teste-C + receita Atlas $codecArg solido=$solid): $((Get-Item $M).Length) bytes"
+          Add '```'
+          & $seven l -pmalte $L 2>&1 | Select-Object -First 22 | ForEach-Object { Add "$_" }
+          & $seven l -pmalte $M 2>&1 | Select-Object -First 22 | ForEach-Object { Add "$_" }
+          Add '```'
+
+          # Tambem anexar os confs oficiais extraidos para diff local
+          Copy-Item "$dl\ex-atlas\playbook.conf" "$outDir\atlas-playbook.conf" -Force
+          Copy-Item "$dl\ex-atlas\playbook.png" "$outDir\atlas-playbook.png" -Force
+          Copy-Item "$dl\ex-revios\playbook.conf" "$outDir\revios-playbook.conf" -Force
+          "OUT_DIR=$outDir" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Publicar Teste-L/M na release de diagnostico
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "diagnostico-Atlas"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Teste-L = conteudo 100% oficial do Atlas 0.4.1 REEMPACOTADO com a nossa receita (7z -mx=9 -mfb=273 -md=64m -mhe=on). Teste-M = nosso playbook.conf minimo (o do Teste-C) empacotado imitando a receita detectada do Atlas. atlas-playbook.conf/png e revios-playbook.conf sao os arquivos oficiais extraidos, para diff."
+          $nf = Join-Path $env:RUNNER_TEMP "notes.md"; $notes | Set-Content $nf -Encoding UTF8
+          gh release create $tag "$env:OUT_DIR\Teste-L.apbx" "$env:OUT_DIR\Teste-M.apbx" "$env:OUT_DIR\atlas-playbook.conf" "$env:OUT_DIR\atlas-playbook.png" "$env:OUT_DIR\revios-playbook.conf" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "Diagnostico Atlas x BudaOS (Teste-L/M)" --notes-file $nf
+
+      - name: Publicar relatorio como Issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $title = "Comparacao Atlas/ReviOS x BudaOS + Teste-L/M"
+          $existing = gh issue list --repo ${{ github.repository }} --search "Comparacao Atlas in:title" --json number -q '.[0].number'
+          if ($existing) { gh issue create --repo ${{ github.repository }} --title $title --body-file $env:CMP_REPORT | Out-Null; Write-Host "publicado (nova issue; havia #$existing)" } else { gh issue create --repo ${{ github.repository }} --title $title --body-file $env:CMP_REPORT }
