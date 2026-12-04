@@ -150,6 +150,7 @@ elseif (-not $cpuInfo.mbecNativeAssumed) { $vbsEnabled = $false; $vbsReason = "M
 
 if (-not $vbsEnabled) {
     try {
+        New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" -Force -ErrorAction SilentlyContinue | Out-Null
         Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard" -Name EnableVirtualizationBasedSecurity -Type DWord -Value 0 -ErrorAction SilentlyContinue
         Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" -Name Enabled -Type DWord -Value 0 -ErrorAction SilentlyContinue
         bcdedit /set hypervisorlaunchtype off 2>&1 | Out-Null
