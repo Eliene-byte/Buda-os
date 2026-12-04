@@ -1,0 +1,68 @@
+name: Teste-P/Q/R — isolar BOM x conf x icone (ZIP tipo Atlas)
+
+on:
+  push:
+    branches:
+      - 'arena/823eb4f7-buda-os'
+    paths:
+      - '.github/workflows/build-teste-pqr.yml'
+      - 'teste-minimo/fontes-teste-i/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-pqr:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gerar Teste-P/Q/R em ZIP ZipCrypto (formato Atlas)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $seven = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $seven)) { $seven = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $tmp = Join-Path $env:RUNNER_TEMP "pqr"; New-Item -ItemType Directory -Force $tmp | Out-Null
+          gh release download diagnostico-Atlas --repo ${{ github.repository }} --pattern "atlas-playbook.*" --dir $tmp
+          $atlasConf = "$tmp\atlas-playbook.conf"; $atlasPng = "$tmp\atlas-playbook.png"
+          if (-not (Test-Path $atlasConf)) { throw "conf oficial do Atlas nao baixado" }
+
+          # Nosso conf do Teste-C SEM o BOM (mesmos bytes, so remove EF BB BF)
+          $raw = [IO.File]::ReadAllBytes("teste-minimo\fontes-teste-i\playbook.conf")
+          if ($raw.Length -gt 3 -and $raw[0] -eq 0xEF -and $raw[1] -eq 0xBB -and $raw[2] -eq 0xBF) { $raw = $raw[3..($raw.Length-1)] }
+          [IO.File]::WriteAllBytes("$tmp\nosso-sem-bom.conf", $raw)
+          Write-Host "conf sem BOM: $($raw.Length) bytes; primeiros bytes: $(($raw[0..5] | ForEach-Object { $_.ToString('X2') }) -join ' ')"
+
+          function Pack([string]$stage, [string]$out) {
+            Push-Location $stage
+            & $seven a -tzip -mx=9 -p"malte" $out "playbook.conf" "playbook.png" "Configuration\main.yml" | Out-Null
+            Pop-Location
+          }
+          $outDir = Join-Path $env:RUNNER_TEMP "out"; New-Item -ItemType Directory -Force $outDir | Out-Null
+          foreach ($t in @("P","Q","R")) {
+            $s = "$tmp\stage$t"; New-Item -ItemType Directory -Force "$s\Configuration" | Out-Null
+            Copy-Item "teste-minimo\fontes-teste-i\Configuration\main.yml" "$s\Configuration\main.yml" -Force
+            if ($t -eq "P") { Copy-Item "$tmp\nosso-sem-bom.conf" "$s\playbook.conf"; Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$s\playbook.png" }
+            if ($t -eq "Q") { Copy-Item $atlasConf "$s\playbook.conf"; Copy-Item "teste-minimo\fontes-teste-i\playbook.png" "$s\playbook.png" }
+            if ($t -eq "R") { Copy-Item "$tmp\nosso-sem-bom.conf" "$s\playbook.conf"; Copy-Item $atlasPng "$s\playbook.png" }
+            Pack $s "$outDir\Teste-$t.apbx"
+            Write-Host "Teste-$t`: $((Get-Item "$outDir\Teste-$t.apbx").Length) bytes"
+          }
+          "OUT_DIR=$outDir" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Publicar na release teste-pqr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "teste-pqr"
+          gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
+          $notes = "Matriz de isolamento (todos ZIP ZipCrypto senha malte, como o Atlas oficial): Teste-P = nosso conf do Teste-C apenas SEM o BOM UTF-8 + nosso icone + nosso main.yml. Teste-Q = playbook.conf OFICIAL do Atlas 0.4.1 + nosso icone + nosso main.yml. Teste-R = nosso conf sem BOM + icone oficial do Atlas + nosso main.yml. Ordem de teste: P, depois Q, depois R."
+          $nf = Join-Path $env:RUNNER_TEMP "notes.md"; $notes | Set-Content $nf -Encoding UTF8
+          gh release create $tag "$env:OUT_DIR\Teste-P.apbx" "$env:OUT_DIR\Teste-Q.apbx" "$env:OUT_DIR\Teste-R.apbx" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "Teste-P/Q/R (BOM x conf x icone) — diagnostico" --notes-file $nf
