@@ -99,6 +99,11 @@ foreach ($el in $xml.Playbook.ChildNodes) {
     $lastIdx = [Math]::Max($lastIdx, $idx)
 }
 if (-not $orderBad) { Ok "Ordem da raiz no molde Atlas (parser sequencial do AME)" }
+
+# Regra real do AME Beta: <Name> longo demais e rejeitado ("playbook name is too long").
+# "BudaOS 10 Nirvana" (17) falhou; AtlasOS (7) passa. Limite adotado: 16.
+$pbName = $xml.Playbook.Name
+if ($pbName -and $pbName.Length -gt 16) { Bad "<Name> com $($pbName.Length) caracteres (AME Beta: max. 16; erro 'playbook name is too long')" }
 $allowedPage = @("RadioPage","CheckboxPage","RadioImagePage","InfoPage")
 
 # Regra real do AME Beta (mensagem oficial): RadioPage com TopLine E BottomLine = max. 2 opcoes.
