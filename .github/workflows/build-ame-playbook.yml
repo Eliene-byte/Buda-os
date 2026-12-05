@@ -197,10 +197,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $tag = "v4.1-ame-timeout-ms"
+          $tag = "v4.2-ame-gamefix"
           gh release view $tag --repo ${{ github.repository }} 2>$null
           if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
-          $notes = "v4.1 TIMEOUT EM MS: na primeira aplicacao real, o AME Beta matou TODAS as acoes PowerShell com TimeoutException - ele interpreta timeout em MILISSEGUNDOS (900 virava 0,9s). Todos os timeouts dos YAMLs foram convertidos (900s->900000, 1800s->1800000, 3600s->3600000). Mantem tudo da v4.0 (conf no molde Atlas, ZIP ZipCrypto). Tamanho: $env:APBX_MB MB. SHA-256: $env:APBX_SHA"
+          $notes = "v4.2 GAMEFIX: (1) BudaAICooler nao estrangula mais por temperatura proxy — sem sensor real, jogo roda a 100% (o proxy cortava a CPU para 70-85% e o notebook ficava gelado travando); com sensor real, corte so a 90C+ e nunca abaixo de 85%. (2) HAGS (HwSchMode) agora respeita o Hardware Profiler: desligado em GPU legada (Fermi/Kepler, ex.: GeForce 820M), ligado so em GPU com Vulkan atual. (3) Mantem v4.1 (timeouts em ms) e v4.0 (molde Atlas/ZIP). Para quem ja instalou: rode o Modulo 02 e o 09 de C:\BudaOS\modules apos atualizar a suite, ou aplique o ajuste manual de HAGS+cooler."
           $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
           $notes | Set-Content -Path $notesFile -Encoding UTF8
-          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana - Playbook AME Timeout ms (v4.1)" --notes-file $notesFile
+          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana - Playbook AME GameFix (v4.2)" --notes-file $notesFile

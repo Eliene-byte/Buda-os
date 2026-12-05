@@ -66,8 +66,22 @@ reg add "$mmcssPath\Tasks\Games" /v "Scheduling Category" /t REG_SZ /d "High" /f
 reg add "$mmcssPath\Tasks\Games" /v "SFIO Priority" /t REG_SZ /d "High" /f | Out-Null
 
 # 3. GPU Hardware Accelerated Scheduling (HAGS), GameDVR Off & Fullscreen Exclusive Optimization
-Write-Host "  -> Ativando HAGS (HwSchMode=2), DirectX Flip-Model e eliminando GameDVR Overlay Lag..." -ForegroundColor Yellow
-reg add "$sysPrefix\Control\GraphicsDrivers" /v "HwSchMode" /t REG_DWORD /d 2 /f | Out-Null
+# HAGS so em GPU atual: em GPU legada (Fermi/Kepler, ex.: GeForce 820M) HwSchMode=2
+# e causa classica de stutter em jogo. O Hardware Profiler decide (v4.2).
+$hagsMode = 2; $hagsWhy = "padrao"
+$profCandidates = @("$env:SystemDrive\BudaOS\config\hardware-profile.json", (Join-Path (Split-Path $PSScriptRoot -Parent) "config\hardware-profile.json"))
+foreach ($pc in $profCandidates) {
+    if (Test-Path $pc) {
+        try {
+            $prof = Get-Content $pc -Raw | ConvertFrom-Json
+            $dec = $prof.decisions."performance.hagsEnabled"
+            if ($null -ne $dec) { $hagsMode = if ($dec) { 2 } else { 1 }; $hagsWhy = "Hardware Profiler" }
+            break
+        } catch { }
+    }
+}
+Write-Host "  -> HAGS HwSchMode=$hagsMode ($hagsWhy), DirectX Flip-Model e eliminando GameDVR Overlay Lag..." -ForegroundColor Yellow
+reg add "$sysPrefix\Control\GraphicsDrivers" /v "HwSchMode" /t REG_DWORD /d $hagsMode /f | Out-Null
 reg add "$sysPrefix\Control\GraphicsDrivers" /v "TdrLevel" /t REG_DWORD /d 3 /f | Out-Null
 # Game Bar/GameDVR PRESERVADOS (auditoria v3.7): Win+G e gravacao de clipes
 # continuam funcionando — nada de quebrar o Xbox de quem usa.

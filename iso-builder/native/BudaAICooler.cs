@@ -142,15 +142,27 @@ internal static class BudaAICooler
                 first = false;
 
                 // Proxy termico: sobe com carga sustentada, desce em repouso.
-                proxyTemp += emaLoad > 70 ? 0.45 : (emaLoad < 30 ? -0.35 : 0.05);
-                proxyTemp = Math.Max(45, Math.Min(95, proxyTemp));
-                double temp = sensor > 0 ? sensor : proxyTemp;
+                // CORRECAO v4.2: o proxy e apenas uma estimativa e SUPERVALORIZA em jogo
+                // (sobe 0,45/2s sem relacao com o chip real). Notebook "gelado travando"
+                // era o proxy cortando a CPU para 85%/70% sem calor de verdade.
+                proxyTemp += emaLoad > 70 ? 0.15 : (emaLoad < 30 ? -0.35 : 0.05);
+                proxyTemp = Math.Max(45, Math.Min(80, proxyTemp));
+                bool realSensor = sensor > 0;
+                double temp = realSensor ? sensor : proxyTemp;
 
                 // Controlador adaptativo com previsao por tendencia.
                 double predicted = temp + Math.Max(0, slope) * 1.5;
-                if (predicted >= 90)      Apply(70, 0, "critico: protegendo o hardware", temp, emaLoad);
-                else if (predicted >= 82) Apply(85, 1, "quente: reduzindo antes do throttle", temp, emaLoad);
-                else if (predicted >= 72) Apply(95, 2, "morno: boost agressivo com ventoinha ativa", temp, emaLoad);
+                if (!realSensor)
+                {
+                    // Sem sensor real: NUNCA estrangular por temperatura imaginada.
+                    if (emaLoad >= 50)      Apply(100, 2, "jogo/carga alta (sem sensor real): desempenho maximo", temp, emaLoad);
+                    else if (emaLoad <= 18) Apply(85, 0, "repouso: silencio e economia de bateria", temp, emaLoad);
+                    else                    Apply(99, 2, "uso normal equilibrado (sem sensor real)", temp, emaLoad);
+                }
+                else if (predicted >= 95) Apply(85, 1, "critico: protegendo o hardware", temp, emaLoad);
+                else if (predicted >= 90) Apply(95, 2, "muito quente: teto leve, sem matar o jogo", temp, emaLoad);
+                else if (predicted >= 82) Apply(99, 2, "quente: so o turbo cede, clock cheio", temp, emaLoad);
+                else if (predicted >= 72) Apply(100, 2, "morno: desempenho maximo com ventoinha ativa", temp, emaLoad);
                 else if (emaLoad >= 50)   Apply(100, 2, "jogo/carga alta e frio: desempenho maximo", temp, emaLoad);
                 else if (emaLoad <= 18)   Apply(85, 0, "repouso: silencio e economia de bateria", temp, emaLoad);
                 else                      Apply(99, 2, "uso normal equilibrado", temp, emaLoad);
