@@ -197,10 +197,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $tag = "v4.0-ame-molde-Atlas"
+          $tag = "v4.1-ame-timeout-ms"
           gh release view $tag --repo ${{ github.repository }} 2>$null
           if ($LASTEXITCODE -eq 0) { gh release delete $tag --repo ${{ github.repository }} --yes --cleanup-tag }
-          $notes = "v4.0 MOLDE Atlas (correcao definitiva do erro de XML no AME Wizard): apos bisseccao completa (testes A-AA), concluiu-se que o AME Beta le o playbook.conf com parser sequencial rigido e rejeitava a RAIZ do nosso conf (molde antigo). O playbook.conf foi reescrito elemento por elemento no molde do Atlas 0.4.1 - mesma ordem e mesmos elementos estruturais, SEM BOM UTF-8 - e o .apbx passou a ser ZIP ZipCrypto senha malte com 7z.exe oficial (o .apbx oficial do Atlas e um ZIP renomeado; formato comprovado abrindo no AME do usuario). Conteudo interno (paginas, opcoes buda-*, YAMLs, modulos 00-13, pacote offline) identico ao da v3.9. Tamanho: $env:APBX_MB MB. SHA-256: $env:APBX_SHA"
+          $notes = "v4.1 TIMEOUT EM MS: na primeira aplicacao real, o AME Beta matou TODAS as acoes PowerShell com TimeoutException - ele interpreta timeout em MILISSEGUNDOS (900 virava 0,9s). Todos os timeouts dos YAMLs foram convertidos (900s->900000, 1800s->1800000, 3600s->3600000). Mantem tudo da v4.0 (conf no molde Atlas, ZIP ZipCrypto). Tamanho: $env:APBX_MB MB. SHA-256: $env:APBX_SHA"
           $notesFile = Join-Path $env:RUNNER_TEMP "notes.md"
           $notes | Set-Content -Path $notesFile -Encoding UTF8
-          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana - Playbook AME Molde Atlas (v4.0)" --notes-file $notesFile
+          gh release create $tag "$env:APBX_PATH" --repo ${{ github.repository }} --target "${{ github.sha }}" --title "BudaOS 10 Nirvana - Playbook AME Timeout ms (v4.1)" --notes-file $notesFile

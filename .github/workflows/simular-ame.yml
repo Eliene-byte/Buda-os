@@ -30,7 +30,7 @@ jobs:
           $reportFile = Join-Path $env:RUNNER_TEMP "sim-report.md"
           "# Simulador AME — resultado do carregamento simulado" | Set-Content $reportFile -Encoding UTF8
           "" | Add-Content $reportFile -Encoding UTF8
-          try { gh release download v4.0-ame-molde-Atlas --repo ${{ github.repository }} --pattern "*.apbx" --output (Join-Path $env:RUNNER_TEMP "full.apbx") } catch { "DOWNLOAD DO APBX COMPLETO FALHOU: $($_.Exception.Message)" | Add-Content $reportFile -Encoding UTF8 }
+          try { gh release download v4.1-ame-timeout-ms --repo ${{ github.repository }} --pattern "*.apbx" --output (Join-Path $env:RUNNER_TEMP "full.apbx") } catch { "DOWNLOAD DO APBX COMPLETO FALHOU: $($_.Exception.Message)" | Add-Content $reportFile -Encoding UTF8 }
           $alvos = @(Get-ChildItem "teste-minimo\*.apbx" -ErrorAction SilentlyContinue)
           $full = Join-Path $env:RUNNER_TEMP "full.apbx"
           if (Test-Path $full) { $alvos += Get-Item $full }

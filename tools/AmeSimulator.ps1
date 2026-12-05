@@ -177,6 +177,12 @@ if (Test-Path $cfgDir) {
     }
 } else { Warn "Pasta Configuration ausente (playbook so de telas?)" }
 
+Write-Host "# Regra real do AME Beta: timeout de !powerShell e em MILISSEGUNDOS (900 = 0,9s e mata o script).
+foreach ($yml in (Get-ChildItem (Join-Path $dir "Configuration") -Recurse -Filter *.yml -ErrorAction SilentlyContinue)) {
+    foreach ($m in [regex]::Matches([IO.File]::ReadAllText($yml.FullName), 'timeout:\s*(\d+)')) {
+        if ([int]$m.Groups[1].Value -lt 60000) { Bad "timeout $($m.Groups[1].Value) em $($yml.Name) parece segundos (AME Beta usa ms; script seria morto)" }
+    }
+}
 Write-Host "=== Resultado: $script:Fail erro(s), $script:Warn aviso(s) ===" -ForegroundColor Cyan
 Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:Fail -gt 0) { exit 1 } else { exit 0 }

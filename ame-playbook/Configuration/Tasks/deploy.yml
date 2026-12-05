@@ -9,7 +9,7 @@ actions:
       exeDir: true
       runas: currentUserElevated
       wait: true
-      timeout: 3600
+      timeout: 3600000
       weight: 70
       option: buda-nano
   - !powerShell:
@@ -17,7 +17,7 @@ actions:
       exeDir: true
       runas: currentUserElevated
       wait: true
-      timeout: 3600
+      timeout: 3600000
       weight: 70
       option: buda-lite
   - !powerShell:
@@ -25,7 +25,7 @@ actions:
       exeDir: true
       runas: currentUserElevated
       wait: true
-      timeout: 3600
+      timeout: 3600000
       weight: 70
       option: buda-nirvana
   - !powerShell:
@@ -33,6 +33,6 @@ actions:
       exeDir: true
       runas: currentUserElevated
       wait: true
-      timeout: 3600
+      timeout: 3600000
       weight: 70
       option: buda-fortress
